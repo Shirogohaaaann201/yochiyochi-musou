@@ -1,0 +1,3892 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>よちよち無双（仮）</title>
+<style>
+  :root {
+    --ink: #5d453e;
+    --ink-soft: #856b62;
+    --cream: #fff9ef;
+    --coral: #ff8c7a;
+    --coral-deep: #e86858;
+    --mint: #7cd4be;
+    --sky: #7ec8f2;
+    --butter: #ffd966;
+    --lavender: #c9a7eb;
+    --pink: #ffa7c4;
+    --card: rgba(255, 250, 242, 0.98);
+    --shadow: rgba(93, 69, 62, 0.16);
+    --font-round: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Kosugi Maru", "M PLUS Rounded 1c", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #fff4e4;
+    font-family: var(--font-round);
+    color: var(--ink);
+    touch-action: none;
+  }
+
+  #game-wrap {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  canvas#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    touch-action: none;
+  }
+
+  /* Soft non-blocking HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+  #hud.visible {
+    opacity: 1;
+  }
+
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hud-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .hud-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 251, 245, 0.86);
+    border: 2.5px solid rgba(93, 69, 62, 0.14);
+    border-radius: 999px;
+    padding: 5px 14px;
+    box-shadow: 0 4px 12px var(--shadow);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .lives {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .life-icon {
+    width: 24px;
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease, filter 0.25s ease;
+  }
+  .life-icon.lost {
+    opacity: 0.28;
+    filter: grayscale(1);
+    transform: scale(0.78);
+  }
+  .life-icon.pop {
+    animation: heartPop 0.42s ease;
+  }
+  @keyframes heartPop {
+    0% { transform: scale(1.35) rotate(-14deg); }
+    45% { transform: scale(0.72) rotate(12deg); }
+    100% { transform: scale(0.78) rotate(0deg); }
+  }
+
+  .score-box {
+    font-size: clamp(13px, 2.2vw, 17px);
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .score-label {
+    font-size: 0.72em;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+  .score-val {
+    font-variant-numeric: tabular-nums;
+    color: var(--coral-deep);
+    font-size: 1.15em;
+  }
+  .kills-val {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    font-size: 1.0em;
+  }
+  .divider {
+    width: 2px;
+    height: 14px;
+    background: rgba(93, 69, 62, 0.16);
+    border-radius: 2px;
+  }
+
+  .hud-right {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .rank-card {
+    background: rgba(255, 251, 245, 0.9);
+    border: 2.5px solid rgba(93, 69, 62, 0.15);
+    border-radius: 18px;
+    padding: 5px 14px 7px;
+    min-width: 118px;
+    text-align: center;
+    box-shadow: 0 4px 12px var(--shadow);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background 0.25s ease;
+  }
+  .rank-card.rank-up {
+    animation: rankBounce 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .rank-card.rank-down {
+    animation: rankWobble 0.36s ease;
+  }
+  @keyframes rankBounce {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.26) rotate(-3deg); }
+    70% { transform: scale(0.95) rotate(2deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  @keyframes rankWobble {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px) rotate(-4deg); }
+    65% { transform: translateX(5px) rotate(3deg); }
+  }
+
+  .rank-top {
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--ink-soft);
+    font-weight: 800;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+  .rank-name {
+    font-size: clamp(16px, 2.7vw, 22px);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: 0.06em;
+    color: var(--ink);
+  }
+  .rank-bar {
+    margin-top: 4px;
+    height: 6px;
+    background: rgba(93, 69, 62, 0.1);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .rank-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: var(--mint);
+    transition: width 0.18s ease, background 0.25s ease;
+  }
+
+  .icon-btn {
+    pointer-events: auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(93, 69, 62, 0.16);
+    background: rgba(255, 251, 245, 0.9);
+    box-shadow: 0 4px 10px var(--shadow);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ink);
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .icon-btn:hover { background: #fff; }
+  .icon-btn:active { transform: scale(0.92); }
+  .icon-btn svg { width: 20px; height: 20px; }
+
+  .hud-center-combo {
+    position: fixed;
+    left: 50%;
+    top: max(12px, env(safe-area-inset-top));
+    transform: translateX(-50%) scale(0.85);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .hud-center-combo.visible {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  .hud-center-combo.punch {
+    animation: comboPunch 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes comboPunch {
+    0% { transform: translateX(-50%) scale(1.38) rotate(-2deg); }
+    100% { transform: translateX(-50%) scale(1) rotate(0deg); }
+  }
+  .combo-num {
+    font-size: clamp(28px, 5vw, 44px);
+    font-weight: 900;
+    line-height: 0.95;
+    color: var(--coral-deep);
+    text-shadow:
+      -2.5px -2.5px 0 #fff,
+       2.5px -2.5px 0 #fff,
+      -2.5px  2.5px 0 #fff,
+       2.5px  2.5px 0 #fff,
+       0 5px 12px rgba(93, 69, 62, 0.2);
+    font-variant-numeric: tabular-nums;
+  }
+  .combo-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: var(--ink);
+    background: rgba(255, 251, 245, 0.9);
+    border: 2px solid rgba(93, 69, 62, 0.14);
+    border-radius: 99px;
+    padding: 1px 10px;
+  }
+  .combo-mult {
+    color: #e87a1c;
+    font-weight: 900;
+  }
+
+  /* Bottom fading tap hint during first moments */
+  .tap-hints {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+    padding: 0 8px 4px;
+    transition: opacity 0.6s ease;
+  }
+  .tap-hints.hidden {
+    opacity: 0;
+  }
+  .tap-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 251, 245, 0.72);
+    border: 2px dashed rgba(93, 69, 62, 0.24);
+    border-radius: 999px;
+    padding: 4px 12px;
+    font-size: clamp(11px, 1.8vw, 13px);
+    font-weight: 800;
+    color: rgba(93, 69, 62, 0.8);
+  }
+  .tap-arrow {
+    font-size: 1.15em;
+    color: var(--coral-deep);
+  }
+
+  /* Overlays (Title & Game Over) */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.28s ease, visibility 0.28s ease;
+    padding: 16px;
+  }
+  .overlay.visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  #title-overlay {
+    justify-content: space-between;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: linear-gradient(180deg, rgba(255, 249, 238, 0.45) 0%, rgba(255, 249, 238, 0.0) 42%, rgba(255, 249, 238, 0.0) 72%, rgba(255, 249, 238, 0.24) 100%);
+  }
+
+  .title-block {
+    margin-top: clamp(8px, 4vh, 42px);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .title-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid #f0c9a8;
+    color: #c96f4a;
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: clamp(11px, 1.8vw, 13px);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    box-shadow: 0 3px 8px rgba(93, 69, 62, 0.1);
+  }
+  .title-main {
+    margin: 0;
+    font-size: clamp(38px, 7.6vw, 68px);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: 0.06em;
+    color: #ff7c6e;
+    text-shadow:
+      -4px -4px 0 #fff,
+       4px -4px 0 #fff,
+      -4px  4px 0 #fff,
+       4px  4px 0 #fff,
+       0 8px 0 rgba(93, 69, 62, 0.12),
+       0 12px 24px rgba(93, 69, 62, 0.14);
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .title-kari {
+    font-size: 0.3em;
+    color: var(--ink-soft);
+    text-shadow:
+      -2px -2px 0 #fff,
+       2px -2px 0 #fff,
+      -2px  2px 0 #fff,
+       2px  2px 0 #fff;
+    font-weight: 800;
+    letter-spacing: 0;
+  }
+
+  .title-cta-area {
+    margin-bottom: clamp(10px, 4vh, 40px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  @media (max-height: 500px) {
+    .title-block {
+      margin-top: 2px;
+      gap: 3px;
+    }
+    .title-main {
+      font-size: clamp(32px, 6.2vw, 48px);
+    }
+    .title-tag {
+      font-size: 11px;
+      padding: 2px 10px;
+    }
+    .title-cta-area {
+      margin-bottom: 2px;
+      gap: 4px;
+    }
+    .title-cta-area .btn-primary {
+      font-size: 17px;
+      padding: 6px 32px;
+      box-shadow: 0 3px 0 var(--ink), 0 6px 12px rgba(93, 69, 62, 0.2);
+    }
+    .title-controls {
+      font-size: 10.5px;
+      padding: 2px 12px;
+    }
+  }
+
+  .btn-primary {
+    pointer-events: auto;
+    border: 3.5px solid var(--ink);
+    background: linear-gradient(180deg, #ffe784 0%, #ffc854 100%);
+    color: var(--ink);
+    font-family: var(--font-round);
+    font-size: clamp(18px, 3vw, 24px);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    padding: 12px 40px;
+    border-radius: 999px;
+    box-shadow: 0 6px 0 var(--ink), 0 12px 22px rgba(93, 69, 62, 0.22);
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+  }
+  .btn-primary:hover {
+    filter: brightness(1.04);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 0 var(--ink), 0 14px 24px rgba(93, 69, 62, 0.22);
+  }
+  .btn-primary:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 var(--ink), 0 6px 12px rgba(93, 69, 62, 0.2);
+  }
+  .btn-primary:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+
+  .title-controls {
+    font-size: clamp(11px, 1.8vw, 13px);
+    font-weight: 800;
+    color: var(--ink);
+    background: rgba(255, 251, 245, 0.85);
+    border: 2px solid rgba(93, 69, 62, 0.15);
+    border-radius: 999px;
+    padding: 5px 16px;
+    box-shadow: 0 3px 10px rgba(93, 69, 62, 0.08);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title-sound {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+    z-index: 20;
+  }
+
+  /* Game Over modal */
+  #gameover-overlay {
+    background: rgba(93, 69, 62, 0.24);
+    backdrop-filter: blur(2.5px);
+    -webkit-backdrop-filter: blur(2.5px);
+  }
+  .result-card {
+    background: var(--card);
+    border: 3.5px solid var(--ink);
+    border-radius: 28px;
+    padding: clamp(18px, 3.2vw, 28px) clamp(22px, 4vw, 36px);
+    box-shadow: 0 8px 0 rgba(93, 69, 62, 0.16), 0 18px 34px rgba(93, 69, 62, 0.18);
+    max-width: 440px;
+    width: min(92vw, 440px);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    animation: cardPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes cardPop {
+    0% { transform: scale(0.82) translateY(16px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .result-title {
+    margin: 0;
+    font-size: clamp(26px, 4.8vw, 34px);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--coral-deep);
+  }
+  .result-sub {
+    margin: -8px 0 0;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+  .result-grid {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .stat {
+    background: #fff;
+    border: 2px solid rgba(93, 69, 62, 0.12);
+    border-radius: 16px;
+    padding: 8px 10px;
+  }
+  .stat-label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    letter-spacing: 0.06em;
+  }
+  .stat-value {
+    font-size: clamp(20px, 3.6vw, 26px);
+    font-weight: 900;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-top: 1px;
+  }
+  .stat.highlight {
+    background: #fff5df;
+    border-color: #f3cc7a;
+  }
+  .stat.highlight .stat-value {
+    color: #e06354;
+  }
+
+  /* Soft portrait hint on phones */
+  #rotate-hint {
+    position: fixed;
+    left: 50%;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    background: rgba(93, 69, 62, 0.78);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    pointer-events: none;
+    display: none;
+    z-index: 30;
+  }
+  @media (orientation: portrait) and (max-width: 720px) {
+    #rotate-hint { display: inline-flex; align-items: center; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game"></canvas>
+
+  <!-- Sound button always accessible -->
+  <button id="sound-btn" class="icon-btn title-sound" type="button" aria-label="サウンド切替" title="サウンド切替">
+    <svg id="sound-icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+      <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+      <path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"/>
+    </svg>
+    <svg id="sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+      <path d="M11 5L6 9H2v6h4l5 4V5z"/>
+      <line x1="22" y1="9" x2="16" y2="15"/>
+      <line x1="16" y1="9" x2="22" y2="15"/>
+    </svg>
+  </button>
+
+  <!-- In-game minimal HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="hud-pill">
+          <div class="lives" id="lives-wrap" aria-label="ライフ"></div>
+          <div class="divider"></div>
+          <div class="score-box">
+            <span class="score-label">スコア</span>
+            <span class="score-val" id="score-val">0</span>
+            <span class="divider"></span>
+            <span class="score-label">斬</span>
+            <span class="kills-val" id="kills-val">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right" style="margin-right: 48px;">
+        <div class="rank-card" id="rank-card">
+          <div class="rank-top">スタイルランク</div>
+          <div class="rank-name" id="rank-name">よちよち</div>
+          <div class="rank-bar"><div class="rank-bar-fill" id="rank-bar-fill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-center-combo" id="combo-badge">
+      <div class="combo-num" id="combo-num">0</div>
+      <div class="combo-sub">COMBO <span class="combo-mult" id="combo-mult">×1</span></div>
+    </div>
+
+    <div class="tap-hints" id="tap-hints">
+      <div class="tap-chip"><span class="tap-arrow">←</span> 左タップで斬る</div>
+      <div class="tap-chip">右タップで斬る <span class="tap-arrow">→</span></div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay visible">
+    <div class="title-block">
+      <div class="title-tag">おもちゃ居合アクション</div>
+      <h1 class="title-main">よちよち無双<span class="title-kari">（仮）</span></h1>
+    </div>
+
+    <div class="title-cta-area">
+      <button id="start-btn" class="btn-primary" type="button">はじめる</button>
+      <div class="title-controls">
+        <span>← 左半分タップ：左を斬る</span>
+        <span style="opacity:0.35">|</span>
+        <span>右半分タップ：右を斬る →</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="gameover-overlay" class="overlay">
+    <div class="result-card">
+      <h2 class="result-title">おしまい！</h2>
+      <p class="result-sub">また いつでも ばっとう してね</p>
+      <div class="result-grid">
+        <div class="stat highlight">
+          <div class="stat-label">スコア</div>
+          <div class="stat-value" id="res-score">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">斬った数</div>
+          <div class="stat-value" id="res-kills">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">最大コンボ</div>
+          <div class="stat-value" id="res-max-combo">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">最高ランク</div>
+          <div class="stat-value" id="res-best-rank">よちよち</div>
+        </div>
+      </div>
+      <button id="retry-btn" class="btn-primary" type="button">もういちど</button>
+    </div>
+  </div>
+
+  <div id="rotate-hint">よこむき画面で もっとあそびやすいよ</div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================
+  // Constants & Style Ranks
+  // =========================================================
+  const LOGICAL_H = 720;
+  const MIN_LOGICAL_W = 1040;
+  const GROUND_Y = 568;          // Floor plane where feet rest
+  const SLASH_RANGE = 296;       // Horizontal slash reach on each side
+  const HIT_COLLIDE_DIST = 54;   // Collision radius around toddler
+  const MAX_LIVES = 3;
+  const BASE_HITSTOP = 0.05;     // Required 0.05s hitstop
+  const INPUT_BUFFER_MS = 140;
+
+  const RANKS = [
+    { name: 'よちよち', color: '#6b9d91', accent: '#7cd4be', badgeBg: 'rgba(241, 252, 248, 0.94)', mult: 1 },
+    { name: 'たっち',   color: '#4690bd', accent: '#7ec8f2', badgeBg: 'rgba(239, 249, 255, 0.94)', mult: 2 },
+    { name: 'あんよ',   color: '#d9822b', accent: '#ffc45d', badgeBg: 'rgba(255, 249, 234, 0.94)', mult: 3 },
+    { name: 'はしれる', color: '#d85b8a', accent: '#ff96bd', badgeBg: 'rgba(255, 240, 247, 0.94)', mult: 4 },
+    { name: 'むそう',   color: '#e05344', accent: '#ff8a5b', badgeBg: 'rgba(255, 244, 230, 0.96)', mult: 5 },
+  ];
+
+  const PASTEL_CONFETTI = [
+    '#ff9aa2', '#ffdac1', '#ffe88a', '#b5ead7', '#9ad9f5', '#c7b8ff', '#ffaad4', '#ffd06b'
+  ];
+  const OUTLINE = '#5d453e';
+
+  // Clamp helper
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+  const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+  const easeOutBack = (t) => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+
+  // =========================================================
+  // Procedural Web Audio Engine (Iai contrast: quiet -> snap!)
+  // =========================================================
+  class AudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.noiseBuf = null;
+      this.muted = false;
+      this.lastStanceAt = 0;
+      this.ambientTimer = 0;
+      this.ambientIdx = 0;
+      // Soft Japanese-ish bright pentatonic notes for subtle nursery zen pulse
+      this.pentatonic = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    }
+
+    unlock() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = this.muted ? 0 : 0.72;
+        this.master.connect(this.ctx.destination);
+        this.noiseBuf = this._makeNoiseBuffer(1.0);
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+    }
+
+    toggleMute() {
+      this.muted = !this.muted;
+      if (this.master && this.ctx) {
+        this.master.gain.setTargetAtTime(this.muted ? 0 : 0.72, this.ctx.currentTime, 0.02);
+      }
+      return this.muted;
+    }
+
+    _makeNoiseBuffer(dur) {
+      const sr = this.ctx.sampleRate;
+      const buf = this.ctx.createBuffer(1, Math.floor(sr * dur), sr);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) {
+        d[i] = Math.random() * 2 - 1;
+      }
+      return buf;
+    }
+
+    _ready() {
+      return !!(this.ctx && this.master && !this.muted && this.ctx.state === 'running');
+    }
+
+    // Soft sparse music-box note only during calm waddling
+    tickCalmAmbient(dt, isCalm) {
+      if (!this._ready() || !isCalm) return;
+      this.ambientTimer -= dt;
+      if (this.ambientTimer <= 0) {
+        this.ambientTimer = rand(1.15, 2.05);
+        const now = this.ctx.currentTime;
+        const motif = [0, 2, 3, 2, 1, 3, 4, 2];
+        const note = this.pentatonic[motif[this.ambientIdx % motif.length]];
+        this.ambientIdx++;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(note, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.045, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.85);
+        o.connect(g);
+        g.connect(this.master);
+        o.start(now);
+        o.stop(now + 0.9);
+      }
+    }
+
+    // Soft toddler waddle step ("ぽて")
+    playStep() {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      const base = rand(180, 225);
+      o.frequency.setValueAtTime(base, now);
+      o.frequency.exponentialRampToValueAtTime(base * 0.62, now + 0.045);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.06, now + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(now);
+      o.stop(now + 0.06);
+    }
+
+    // Subtle breath/tension when toddler stops and puts hand on hilt ("スッ")
+    playStance() {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      if (now - this.lastStanceAt < 0.25) return;
+      this.lastStanceAt = now;
+
+      // Soft airy breath
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2200, now);
+      bp.frequency.exponentialRampToValueAtTime(3400, now + 0.09);
+      bp.Q.value = 3.2;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.05, now + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+      n.connect(bp); bp.connect(g); g.connect(this.master);
+      n.start(now); n.stop(now + 0.15);
+
+      // Tiny tsuba glint ping
+      const o = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(2480, now);
+      o.frequency.exponentialRampToValueAtTime(3120, now + 0.08);
+      og.gain.setValueAtTime(0.0001, now);
+      og.gain.linearRampToValueAtTime(0.04, now + 0.008);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+      o.connect(og); og.connect(this.master);
+      o.start(now); o.stop(now + 0.16);
+    }
+
+    // Main iai draw + slash + cute impact!
+    playSlash(enemyType, combo, isMusou, isSecondCushion) {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      const energy = clamp(combo / 20, 0, 1);
+
+      // 1) "シャキーン!" bright unsheathe shimmer
+      const freqs = isMusou ? [1568, 2349, 3136, 4186] : [1760, 2637, 3520];
+      freqs.forEach((f, idx) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = idx === 0 ? 'triangle' : 'sine';
+        const det = 1 + energy * 0.06;
+        o.frequency.setValueAtTime(f * 0.72 * det, now);
+        o.frequency.exponentialRampToValueAtTime(f * 1.18 * det, now + 0.055);
+        o.frequency.exponentialRampToValueAtTime(f * 0.98 * det, now + (isMusou ? 0.38 : 0.2));
+        const peak = (isMusou ? 0.11 : 0.075) / (idx + 1);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(peak, now + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (isMusou ? 0.42 : 0.22));
+        o.connect(g); g.connect(this.master);
+        o.start(now); o.stop(now + (isMusou ? 0.45 : 0.25));
+      });
+
+      // 2) "シュバッ!" crisp air cut noise
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(isMusou ? 4200 : 3200, now);
+      f.frequency.exponentialRampToValueAtTime(480, now + (isMusou ? 0.24 : 0.11));
+      f.Q.value = isMusou ? 1.1 : 1.7;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, now);
+      ng.gain.linearRampToValueAtTime(isMusou ? 0.34 : 0.24 + energy * 0.06, now + 0.012);
+      ng.gain.exponentialRampToValueAtTime(0.0001, now + (isMusou ? 0.27 : 0.13));
+      n.connect(f); f.connect(ng); ng.connect(this.master);
+      n.start(now); n.stop(now + (isMusou ? 0.29 : 0.15));
+
+      // 3) Cute toy hit foley tailored to enemy
+      const ht = now + 0.012;
+      const o = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      if (enemyType === 'block') {
+        // Hollow wooden toy "ポコッ"
+        o.type = 'sine';
+        o.frequency.setValueAtTime(480 + rand(-25, 25), ht);
+        o.frequency.exponentialRampToValueAtTime(220, ht + 0.075);
+        og.gain.setValueAtTime(0.24, ht);
+        og.gain.exponentialRampToValueAtTime(0.0001, ht + 0.09);
+      } else if (enemyType === 'plushie') {
+        // Soft bouncy squeak "ポフッ / プニッ"
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(340, ht);
+        o.frequency.exponentialRampToValueAtTime(660, ht + 0.045);
+        o.frequency.exponentialRampToValueAtTime(390, ht + 0.095);
+        og.gain.setValueAtTime(0.2, ht);
+        og.gain.exponentialRampToValueAtTime(0.0001, ht + 0.11);
+      } else {
+        // Cushion "ボフッ" (1st) or bigger burst (2nd)
+        o.type = 'sine';
+        o.frequency.setValueAtTime(isSecondCushion ? 280 : 210, ht);
+        o.frequency.exponentialRampToValueAtTime(isSecondCushion ? 110 : 135, ht + 0.11);
+        og.gain.setValueAtTime(isSecondCushion ? 0.28 : 0.22, ht);
+        og.gain.exponentialRampToValueAtTime(0.0001, ht + 0.13);
+      }
+      o.connect(og); og.connect(this.master);
+      o.start(ht); o.stop(ht + 0.14);
+
+      // 4) Gentle combo chime note climbing pentatonic scale
+      if (combo >= 2) {
+        const idx = Math.min(combo - 2, this.pentatonic.length - 1);
+        const co = this.ctx.createOscillator();
+        const cg = this.ctx.createGain();
+        co.type = 'sine';
+        const base = this.pentatonic[idx % this.pentatonic.length] * (combo >= 12 ? 1.5 : 1);
+        co.frequency.setValueAtTime(base, now + 0.02);
+        cg.gain.setValueAtTime(0.0001, now + 0.02);
+        cg.gain.linearRampToValueAtTime(isMusou ? 0.12 : 0.075, now + 0.03);
+        cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        co.connect(cg); cg.connect(this.master);
+        co.start(now + 0.02); co.stop(now + 0.3);
+      }
+    }
+
+    // Crisp wooden/metal scabbard lock ("カチッ")
+    playSheathe() {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      // High crisp click
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(1680, now);
+      o.frequency.exponentialRampToValueAtTime(620, now + 0.028);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      o.connect(g); g.connect(this.master);
+      o.start(now); o.stop(now + 0.045);
+
+      // Tiny metallic snap second transient
+      const o2 = this.ctx.createOscillator();
+      const g2 = this.ctx.createGain();
+      o2.type = 'sine';
+      o2.frequency.setValueAtTime(2950, now + 0.01);
+      o2.frequency.exponentialRampToValueAtTime(2100, now + 0.06);
+      g2.gain.setValueAtTime(0.09, now + 0.01);
+      g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+      o2.connect(g2); g2.connect(this.master);
+      o2.start(now + 0.01); o2.stop(now + 0.08);
+    }
+
+    // Delayed enemy burst into stars & confetti ("ポンッ + キラキラ")
+    playBurst(isBig) {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      // Cute soft pop
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(isBig ? 360 : 420, now);
+      o.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+      g.gain.setValueAtTime(isBig ? 0.22 : 0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+      o.connect(g); g.connect(this.master);
+      o.start(now); o.stop(now + 0.11);
+
+      // Sparkle pips
+      const notes = isBig ? [1046.5, 1318.5, 1568, 2093] : [1046.5, 1318.5, 1568];
+      notes.forEach((f, i) => {
+        const t = now + i * 0.028;
+        const so = this.ctx.createOscillator();
+        const sg = this.ctx.createGain();
+        so.type = 'sine';
+        so.frequency.setValueAtTime(f * rand(0.98, 1.02), t);
+        sg.gain.setValueAtTime(0.0001, t);
+        sg.gain.linearRampToValueAtTime(0.06, t + 0.006);
+        sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        so.connect(sg); sg.connect(this.master);
+        so.start(t); so.stop(t + 0.2);
+      });
+    }
+
+    // Cute whiff stumble ("シュッ… ふにゃっ")
+    playWhiff() {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      const n = this.ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1300, now);
+      bp.frequency.exponentialRampToValueAtTime(420, now + 0.12);
+      bp.Q.value = 1.6;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.11, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+      n.connect(bp); bp.connect(g); g.connect(this.master);
+      n.start(now); n.stop(now + 0.14);
+
+      const o = this.ctx.createOscillator();
+      const og = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(340, now + 0.05);
+      o.frequency.exponentialRampToValueAtTime(185, now + 0.21);
+      og.gain.setValueAtTime(0.0001, now + 0.05);
+      og.gain.linearRampToValueAtTime(0.12, now + 0.07);
+      og.gain.exponentialRampToValueAtTime(0.0001, now + 0.23);
+      o.connect(og); og.connect(this.master);
+      o.start(now + 0.05); o.stop(now + 0.24);
+    }
+
+    // Cute butt-drop ("ぽてっ・ぴえん")
+    playHurt() {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      // Soft floor thump
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(175, now);
+      o.frequency.exponentialRampToValueAtTime(62, now + 0.16);
+      g.gain.setValueAtTime(0.32, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+      o.connect(g); g.connect(this.master);
+      o.start(now); o.stop(now + 0.21);
+
+      // Comedic little descending cry squeak
+      const c = this.ctx.createOscillator();
+      const cg = this.ctx.createGain();
+      c.type = 'triangle';
+      c.frequency.setValueAtTime(640, now + 0.09);
+      c.frequency.exponentialRampToValueAtTime(490, now + 0.2);
+      c.frequency.exponentialRampToValueAtTime(390, now + 0.34);
+      cg.gain.setValueAtTime(0.0001, now + 0.09);
+      cg.gain.linearRampToValueAtTime(0.1, now + 0.12);
+      cg.gain.exponentialRampToValueAtTime(0.0001, now + 0.38);
+      c.connect(cg); cg.connect(this.master);
+      c.start(now + 0.09); c.stop(now + 0.4);
+    }
+
+    // Rank up cheerful xylophone jingle!
+    playRankUp(rankIndex) {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      const transpose = Math.pow(1.06, rankIndex);
+      const seq = rankIndex === 4
+        ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+        : [523.25, 659.25, 783.99, 1046.5];
+      seq.forEach((f, i) => {
+        const t = now + i * 0.068;
+        const o = this.ctx.createOscillator();
+        const o2 = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o2.type = 'sine';
+        o.frequency.setValueAtTime(f * transpose, t);
+        o2.frequency.setValueAtTime(f * transpose * 2, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.14, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
+        o.connect(g); o2.connect(g); g.connect(this.master);
+        o.start(t); o2.start(t);
+        o.stop(t + 0.36); o2.stop(t + 0.36);
+      });
+    }
+
+    playGameOver() {
+      if (!this._ready()) return;
+      const now = this.ctx.currentTime;
+      const seq = [523.25, 440, 392, 329.63];
+      seq.forEach((f, i) => {
+        const t = now + i * 0.13;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+        o.connect(g); g.connect(this.master);
+        o.start(t); o.stop(t + 0.35);
+      });
+    }
+  }
+
+  // =========================================================
+  // Canvas Drawing Utilities
+  // =========================================================
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  function drawStar(ctx, cx, cy, outerR, innerR, points = 5, rot = 0) {
+    ctx.beginPath();
+    for (let i = 0; i < points * 2; i++) {
+      const a = rot + (i * Math.PI) / points - Math.PI / 2;
+      const r = i % 2 === 0 ? outerR : innerR;
+      const px = cx + Math.cos(a) * r;
+      const py = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawFourPointGlint(ctx, cx, cy, r, rot = 0) {
+    drawStar(ctx, cx, cy, r, r * 0.24, 4, rot);
+  }
+
+  // Build heart SVG icons for lives HUD
+  function initLivesIcons() {
+    const wrap = document.getElementById('lives-wrap');
+    wrap.innerHTML = '';
+    for (let i = 0; i < MAX_LIVES; i++) {
+      const el = document.createElement('span');
+      el.className = 'life-icon';
+      el.innerHTML = `<svg viewBox="0 0 28 28" width="24" height="24">
+        <path d="M14 24.2S4 17.5 4 10.6A5.6 5.6 0 0 1 14 7a5.6 5.6 0 0 1 10 3.6c0 6.9-10 13.6-10 13.6z"
+              fill="#ff879b" stroke="#5d453e" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="9.6" cy="10.2" rx="1.8" ry="1.2" transform="rotate(-30 9.6 10.2)" fill="#fff" opacity="0.8"/>
+      </svg>`;
+      wrap.appendChild(el);
+    }
+  }
+
+  // =========================================================
+  // Nursery Background Renderer (Sunny Pastel Kids' Room)
+  // =========================================================
+  function drawNurseryBackground(ctx, halfW, topY, botY, scrollX, time, musouDark, rangeGlow) {
+    const w = halfW * 2;
+    const h = botY - topY;
+
+    // 1) Base warm cream wall
+    const wallGrad = ctx.createLinearGradient(0, topY, 0, GROUND_Y);
+    wallGrad.addColorStop(0, '#fffaf0');
+    wallGrad.addColorStop(0.68, '#fef1df');
+    wallGrad.addColorStop(1, '#f8e4c8');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(-halfW - 40, topY - 40, w + 80, GROUND_Y - topY + 60);
+
+    // Subtle vertical pastel wallpaper stripes (0.28x parallax)
+    const stripePeriod = 84;
+    const stripeOff = -((scrollX * 0.28) % stripePeriod);
+    ctx.fillStyle = 'rgba(255, 206, 190, 0.22)';
+    for (let x = -halfW - stripePeriod + stripeOff; x < halfW + stripePeriod; x += stripePeriod) {
+      ctx.fillRect(x, topY - 20, 32, GROUND_Y - topY + 20);
+    }
+
+    // 2) Windows scrolling slowly (0.22x parallax)
+    const winPeriod = 640;
+    const winOff = -((scrollX * 0.22) % winPeriod);
+    for (let wx = -halfW - winPeriod + winOff; wx < halfW + winPeriod; wx += winPeriod) {
+      const ww = 230, wh = 225, wy = 118;
+      // Soft sunlight shaft cast onto room floor
+      ctx.save();
+      const sunGrad = ctx.createLinearGradient(wx, wy, wx - 60, GROUND_Y + 80);
+      sunGrad.addColorStop(0, 'rgba(255, 248, 204, 0.34)');
+      sunGrad.addColorStop(1, 'rgba(255, 248, 204, 0.02)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy + 12);
+      ctx.lineTo(wx + ww, wy + 12);
+      ctx.lineTo(wx + ww - 85, GROUND_Y + 95);
+      ctx.lineTo(wx - 135, GROUND_Y + 95);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Window outer frame
+      roundRect(ctx, wx - 10, wy - 10, ww + 20, wh + 20, 22);
+      ctx.fillStyle = '#fffdf8';
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#d9bea2';
+      ctx.stroke();
+
+      // Sky view
+      ctx.save();
+      roundRect(ctx, wx, wy, ww, wh, 14);
+      ctx.clip();
+      const sky = ctx.createLinearGradient(0, wy, 0, wy + wh);
+      sky.addColorStop(0, '#9bdfff');
+      sky.addColorStop(0.65, '#d3f2ff');
+      sky.addColorStop(1, '#fff6df');
+      ctx.fillStyle = sky;
+      ctx.fillRect(wx, wy, ww, wh);
+
+      // Gentle sun
+      ctx.fillStyle = '#fff1a6';
+      ctx.beginPath();
+      ctx.arc(wx + 178, wy + 48, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,241,166,0.35)';
+      ctx.beginPath();
+      ctx.arc(wx + 178, wy + 48, 36 + Math.sin(time * 1.4) * 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Drifting fluffy clouds
+      const cShift = (time * 12) % (ww + 120);
+      const drawCloud = (cx, cy, s) => {
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 16 * s, cy - 8 * s, 21 * s, 0, Math.PI * 2);
+        ctx.arc(cx + 36 * s, cy, 17 * s, 0, Math.PI * 2);
+        ctx.fill();
+      };
+      drawCloud(wx - 40 + cShift, wy + 78, 0.92);
+      drawCloud(wx + ((cShift + 135) % (ww + 120)) - 50, wy + 132, 0.72);
+
+      // Distant pastel hills
+      ctx.fillStyle = '#b9e8c3';
+      ctx.beginPath();
+      ctx.moveTo(wx - 10, wy + wh);
+      ctx.quadraticCurveTo(wx + 65, wy + 162, wx + 150, wy + 190);
+      ctx.quadraticCurveTo(wx + 200, wy + 168, wx + ww + 10, wy + 198);
+      ctx.lineTo(wx + ww + 10, wy + wh);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Window mullions
+      ctx.fillStyle = '#fffdf8';
+      ctx.fillRect(wx + ww / 2 - 4.5, wy, 9, wh);
+      ctx.fillRect(wx, wy + wh * 0.56 - 4.5, ww, 9);
+      ctx.strokeStyle = '#d9bea2';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(wx + ww / 2 - 4.5, wy, 9, wh);
+
+      // Window sill
+      roundRect(ctx, wx - 18, wy + wh + 6, ww + 36, 16, 8);
+      ctx.fillStyle = '#f5dec2';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#cfae8e';
+      ctx.stroke();
+
+      // Hanging pastel curtains on sides
+      const drawCurtain = (cx, side) => {
+        ctx.fillStyle = '#ffe1e6';
+        ctx.strokeStyle = '#e0aeb8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx, wy - 16);
+        ctx.lineTo(cx + side * 40, wy - 16);
+        ctx.quadraticCurveTo(cx + side * 26, wy + wh * 0.55, cx + side * 44, wy + wh + 32);
+        ctx.lineTo(cx, wy + wh + 32);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+      drawCurtain(wx - 14, 1);
+      drawCurtain(wx + ww + 14, -1);
+
+      // Picture frame mounted cleanly on the wall space BETWEEN windows (never overlaps!)
+      const frX = wx + ww + (winPeriod - ww) * 0.5 - 48;
+      const frY = 198;
+      roundRect(ctx, frX, frY, 96, 82, 10);
+      ctx.fillStyle = '#fffcf5';
+      ctx.fill();
+      ctx.strokeStyle = '#cfa784';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      const rbColors = ['#ff9ea8', '#ffd384', '#9be2c8', '#95d5f8'];
+      rbColors.forEach((rc, idx) => {
+        ctx.beginPath();
+        ctx.arc(frX + 48, frY + 62, 30 - idx * 6.5, Math.PI, 0);
+        ctx.strokeStyle = rc;
+        ctx.lineWidth = 5;
+        ctx.stroke();
+      });
+    }
+
+    // 3) Decorative pastel bunting garland across upper wall (0.36x parallax)
+    const flagPeriod = 540;
+    const flagOff = -((scrollX * 0.36) % flagPeriod);
+    const flagColors = ['#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#bdb2ff'];
+    for (let fx = -halfW - flagPeriod + flagOff; fx < halfW + flagPeriod; fx += flagPeriod) {
+      ctx.beginPath();
+      ctx.moveTo(fx, 44);
+      ctx.quadraticCurveTo(fx + flagPeriod / 2, 114, fx + flagPeriod, 44);
+      ctx.strokeStyle = '#cfa98c';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      for (let i = 1; i <= 7; i++) {
+        const t = i / 8;
+        const bx = fx + flagPeriod * t;
+        const by = 44 + 4 * t * (1 - t) * 70;
+        const sway = Math.sin(time * 2.1 + i * 0.9) * 3;
+        ctx.fillStyle = flagColors[i % flagColors.length];
+        ctx.beginPath();
+        ctx.moveTo(bx - 16, by);
+        ctx.lineTo(bx + 16, by);
+        ctx.lineTo(bx + sway, by + 30);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(93,69,62,0.25)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+    }
+
+    // 4) Lower wall wainscoting / baseboard
+    const wainsY = 392;
+    ctx.fillStyle = '#f9ebd5';
+    ctx.fillRect(-halfW - 40, wainsY, w + 80, GROUND_Y - wainsY);
+    const panelP = 110;
+    const panelOff = -((scrollX * 0.48) % panelP);
+    ctx.strokeStyle = 'rgba(205, 168, 132, 0.45)';
+    ctx.lineWidth = 2.5;
+    for (let px = -halfW - panelP + panelOff; px < halfW + panelP; px += panelP) {
+      roundRect(ctx, px + 10, wainsY + 18, panelP - 20, GROUND_Y - wainsY - 46, 10);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#ecd0b0';
+    ctx.fillRect(-halfW - 40, wainsY - 10, w + 80, 14);
+    ctx.strokeStyle = '#cda885';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-halfW - 40, wainsY - 10); ctx.lineTo(halfW + 40, wainsY - 10);
+    ctx.moveTo(-halfW - 40, wainsY + 4); ctx.lineTo(halfW + 40, wainsY + 4);
+    ctx.stroke();
+
+    // 5) Midground nursery props: Toy shelves & stacked building blocks (0.58x parallax)
+    const propPeriod = 580;
+    const propOff = -((scrollX * 0.58) % propPeriod);
+    let pIdx = Math.floor((scrollX * 0.58) / propPeriod);
+    for (let px = -halfW - propPeriod + propOff; px < halfW + propPeriod; px += propPeriod, pIdx++) {
+      // Toy block pile resting along baseboard
+      const drawBgBlock = (bx, by, bs, col, sym) => {
+        roundRect(ctx, bx, by, bs, bs, 9);
+        ctx.fillStyle = col;
+        ctx.fill();
+        ctx.strokeStyle = '#ad8774';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        if (sym === 'star') {
+          drawStar(ctx, bx + bs / 2, by + bs / 2, bs * 0.28, bs * 0.13, 5);
+          ctx.fill();
+        } else if (sym === 'dot') {
+          ctx.beginPath();
+          ctx.arc(bx + bs / 2, by + bs / 2, bs * 0.22, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(bx + bs / 2, by + bs * 0.24);
+          ctx.lineTo(bx + bs * 0.76, by + bs * 0.72);
+          ctx.lineTo(bx + bs * 0.24, by + bs * 0.72);
+          ctx.closePath();
+          ctx.fill();
+        }
+      };
+
+      const baseY = GROUND_Y - 12;
+      drawBgBlock(px + 62,  baseY - 56, 56, '#ffd8c2', 'dot');
+      drawBgBlock(px + 122, baseY - 56, 56, '#b8ebd9', 'star');
+      drawBgBlock(px + 92,  baseY - 110, 54, '#fff0a6', 'tri');
+
+      // Low pastel wooden shelf with tiny plushie silhouette & ball
+      const sx = px + 365, sy = baseY - 92, sw = 152, sh = 92;
+      roundRect(ctx, sx, sy, sw, sh, 12);
+      ctx.fillStyle = '#f3d7ba';
+      ctx.fill();
+      ctx.strokeStyle = '#b9906e';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      roundRect(ctx, sx + 12, sy + 14, sw - 24, 32, 6);
+      ctx.fillStyle = '#e7c5a1';
+      ctx.fill();
+      roundRect(ctx, sx + 12, sy + 54, sw - 24, 28, 6);
+      ctx.fill();
+      // Little toy ball on shelf
+      ctx.fillStyle = '#9fd9f6';
+      ctx.beginPath(); ctx.arc(sx + 44, sy + 32, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#7c9eb2'; ctx.lineWidth = 2; ctx.stroke();
+      // Little toy duck/block on shelf
+      roundRect(ctx, sx + 82, sy + 20, 44, 26, 7);
+      ctx.fillStyle = '#ffbccb'; ctx.fill();
+      ctx.strokeStyle = '#c48697'; ctx.stroke();
+      // Mini books on lower cubby
+      ['#a9e3d2', '#ffe099', '#cbb7f5'].forEach((bc, bi) => {
+        roundRect(ctx, sx + 26 + bi * 18, sy + 58, 14, 24, 3);
+        ctx.fillStyle = bc; ctx.fill();
+      });
+      // Toy cube
+      drawBgBlock(sx + 98, sy + 56, 26, '#ffd2a6', 'dot');
+    }
+
+    // 6) Wooden floor planks (1.0x scroll speed!)
+    const floorTop = GROUND_Y - 12;
+    const floorGrad = ctx.createLinearGradient(0, floorTop, 0, botY + 40);
+    floorGrad.addColorStop(0, '#f3d5b2');
+    floorGrad.addColorStop(0.5, '#e8c298');
+    floorGrad.addColorStop(1, '#dcae7f');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(-halfW - 40, floorTop, w + 80, botY - floorTop + 80);
+
+    // Horizontal baseboard shadow
+    ctx.fillStyle = '#d1a478';
+    ctx.fillRect(-halfW - 40, floorTop - 6, w + 80, 9);
+
+    // Floor plank seams extending seamlessly down to bottom of any viewport (incl. tall portrait)
+    ctx.strokeStyle = 'rgba(130, 90, 58, 0.16)';
+    ctx.lineWidth = 2;
+    const plankH = 42;
+    const plankW = 190;
+    let row = 0;
+    for (let py = floorTop + plankH; py < botY + plankH; py += plankH, row++) {
+      ctx.beginPath();
+      ctx.moveTo(-halfW - 40, py); ctx.lineTo(halfW + 40, py);
+      ctx.stroke();
+      const off = -((scrollX + row * 95) % plankW);
+      for (let x = -halfW - plankW + off; x < halfW + plankW; x += plankW) {
+        ctx.beginPath();
+        ctx.moveTo(x, py - plankH);
+        ctx.lineTo(x, py);
+        ctx.stroke();
+      }
+    }
+
+    // 7) Soft woven pastel play rug runner across center lane (1.0x scroll!)
+    const rugTop = GROUND_Y - 22;
+    const rugH = 68;
+    ctx.fillStyle = '#fff5e9';
+    ctx.fillRect(-halfW - 40, rugTop, w + 80, rugH);
+    // Decorative pastel border bands
+    ctx.fillStyle = '#ffd0cc';
+    ctx.fillRect(-halfW - 40, rugTop, w + 80, 8);
+    ctx.fillRect(-halfW - 40, rugTop + rugH - 8, w + 80, 8);
+    // Little scrolling diamond weave motifs on rug
+    const weaveP = 76;
+    const weaveOff = -(scrollX % weaveP);
+    ctx.fillStyle = 'rgba(132, 206, 189, 0.34)';
+    for (let rx = -halfW - weaveP + weaveOff; rx < halfW + weaveP; rx += weaveP) {
+      ctx.beginPath();
+      ctx.moveTo(rx, rugTop + rugH / 2 - 11);
+      ctx.lineTo(rx + 14, rugTop + rugH / 2);
+      ctx.lineTo(rx, rugTop + rugH / 2 + 11);
+      ctx.lineTo(rx - 14, rugTop + rugH / 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 8) Diegetic slash range markers on the floor (soft, super legible!)
+    [-1, 1].forEach((dir) => {
+      const gx = dir * SLASH_RANGE;
+      const glow = dir < 0 ? rangeGlow.left : rangeGlow.right;
+
+      // Soft zone carpet tint when enemy is inside range
+      if (glow > 0.02) {
+        const zg = ctx.createLinearGradient(0, 0, gx, 0);
+        zg.addColorStop(0, `rgba(255, 198, 92, 0)`);
+        zg.addColorStop(0.75, `rgba(255, 165, 108, ${0.14 * glow})`);
+        zg.addColorStop(1, `rgba(255, 128, 102, ${0.32 * glow})`);
+        ctx.fillStyle = zg;
+        ctx.beginPath();
+        ctx.ellipse(gx * 0.5, GROUND_Y + 6, Math.abs(gx) * 0.5, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Subtle dashed curved boundary tick
+      ctx.save();
+      ctx.strokeStyle = glow > 0.05
+        ? `rgba(235, 105, 80, ${0.42 + glow * 0.45})`
+        : 'rgba(130, 96, 78, 0.25)';
+      ctx.lineWidth = glow > 0.05 ? 4 : 2.5;
+      ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(gx, GROUND_Y - 16);
+      ctx.quadraticCurveTo(gx + dir * 10, GROUND_Y + 6, gx, GROUND_Y + 26);
+      ctx.stroke();
+      ctx.restore();
+
+      // Tiny glowing diamond marker on the boundary line when armed
+      if (glow > 0.1) {
+        ctx.save();
+        ctx.globalAlpha = glow;
+        ctx.fillStyle = '#ff8a6b';
+        drawFourPointGlint(ctx, gx, GROUND_Y - 26 - Math.sin(time * 8) * 3, 9 + glow * 4, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // 9) Musou (combo 20+) brief dramatic blackout wash!
+    // Soft deep indigo-plum paper backdrop (stylish, NOT scary) so the glowing slash shines!
+    if (musouDark > 0.005) {
+      ctx.save();
+      ctx.fillStyle = `rgba(34, 24, 58, ${clamp(musouDark, 0, 0.88)})`;
+      ctx.fillRect(-halfW - 120, topY - 120, w + 240, h + 240);
+      // Soft glowing gold/pink diagonal sheen ribbons across backdrop
+      if (musouDark > 0.25) {
+        ctx.strokeStyle = `rgba(255, 222, 148, ${musouDark * 0.22})`;
+        ctx.lineWidth = 2;
+        for (let i = -3; i <= 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(-halfW - 60, 220 + i * 75);
+          ctx.lineTo(halfW + 60, 140 + i * 75);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  // =========================================================
+  // Toddler Character Renderer (2 - 2.5 heads tall, ultra cute!)
+  // =========================================================
+  function drawToddler(ctx, p, time, isGhost = false, ghostAlpha = 1) {
+    ctx.save();
+    if (isGhost) {
+      ctx.globalAlpha = ghostAlpha;
+    }
+
+    // Contact shadow on floor (shrinks slightly if airborne)
+    if (!isGhost) {
+      const shScale = clamp(1 - Math.abs(p.yOffset) / 140, 0.55, 1.08);
+      ctx.fillStyle = 'rgba(93, 69, 62, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(p.x, GROUND_Y + 5, 42 * shScale * (p.state === 'hurt' ? 1.25 : 1), 10 * shScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.translate(p.x, GROUND_Y + p.yOffset);
+    ctx.rotate(p.tilt);
+    ctx.scale(p.facing * p.scaleX, p.scaleY);
+
+    // Determine tinting for afterimages
+    const skin = isGhost ? '#ffd5c2' : '#ffe2ce';
+    const blush = isGhost ? '#ffb6c8' : '#ffa7b8';
+    const shirt = isGhost ? '#d9f4ff' : '#fff6de';
+    const diaper = isGhost ? '#e6f7ff' : '#ffffff';
+    const bibCol = isGhost ? '#aef0df' : '#9ee5d2';
+    const bibEdge = isGhost ? '#d8fff4' : '#ffffff';
+    const sockCol = '#ffe082';
+    const lineCol = isGhost ? 'rgba(130, 180, 210, 0.55)' : OUTLINE;
+
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const state = p.state;
+    const walking = state === 'waddle';
+    const stepA = walking ? Math.sin(p.walkPhase) : 0;
+    const hurt = state === 'hurt';
+    const stance = state === 'stance';
+    const slash = state === 'slash';
+    const sheathe = state === 'sheathe';
+    const whiff = state === 'whiff';
+
+    // ----- 1. Flowing cape-bib behind body when combo >= 10! -----
+    const capeLen = p.capeAmount;
+    if (capeLen > 0.05 && !hurt) {
+      const wave = Math.sin(time * 16 + p.walkPhase) * (8 + capeLen * 8);
+      const wave2 = Math.sin(time * 13 + 1.4) * (10 + capeLen * 10);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(-4, -84);
+      ctx.quadraticCurveTo(-48 - capeLen * 32, -98 + wave, -92 - capeLen * 72, -88 + wave2);
+      ctx.quadraticCurveTo(-82 - capeLen * 62, -62 + wave2 * 0.7, -96 - capeLen * 66, -42 + wave);
+      ctx.quadraticCurveTo(-50 - capeLen * 28, -48 + wave * 0.6, -4, -64);
+      ctx.closePath();
+      const cg = ctx.createLinearGradient(-4, -84, -155, -50);
+      cg.addColorStop(0, bibCol);
+      cg.addColorStop(0.7, '#7fd6be');
+      cg.addColorStop(1, '#fff3b8');
+      ctx.fillStyle = cg;
+      ctx.fill();
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = lineCol;
+      ctx.stroke();
+      // Little gold star on cape tip
+      if (capeLen > 0.35 && !isGhost) {
+        drawStar(ctx, -64 - capeLen * 44, -68 + wave2 * 0.5, 9, 4.2, 5, time * 2);
+        ctx.fillStyle = '#ffe277';
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // ----- 2. Back foot / leg -----
+    const drawFoot = (fx, fy, rot) => {
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(rot);
+      // Cute chubby sock foot
+      roundRect(ctx, -13, -8, 28, 17, 9);
+      ctx.fillStyle = sockCol;
+      ctx.fill();
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = lineCol;
+      ctx.stroke();
+      // Coral sock cuff stripe
+      ctx.fillStyle = '#ff9aa2';
+      roundRect(ctx, -11, -7, 10, 15, 4);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    if (hurt) {
+      // Both legs sticking straight out forward in adorable 尻もち!
+      drawFoot(34, -8, -0.32);
+      drawFoot(16, -2, -0.18);
+    } else if (stance) {
+      drawFoot(-24, -4, -0.08);
+    } else if (slash) {
+      drawFoot(-30, -4, -0.22);
+    } else {
+      drawFoot(-9 - stepA * 14, -4 - Math.max(0, -stepA) * 7, stepA * 0.25);
+    }
+
+    // ----- 3. Wooden Scabbard (鞘) behind/across hip -----
+    const scabbardAngle = stance ? -0.22 : slash ? -0.35 : sheathe ? -0.12 : hurt ? -0.65 : -0.3;
+    const scabbardX = -10;
+    const scabbardY = hurt ? -24 : -42;
+    const swordInSheath = state === 'waddle' || state === 'stance' || state === 'hurt';
+    const sheatheProgress = sheathe ? clamp(p.sheatheProg, 0, 1) : 1;
+
+    ctx.save();
+    ctx.translate(scabbardX, scabbardY);
+    ctx.rotate(scabbardAngle);
+
+    // Dangling cute tassel at scabbard tip
+    if (!isGhost) {
+      const tassSwing = Math.sin(time * 6 + p.walkPhase) * 0.25 + (slash ? -0.8 : stance ? -0.45 : 0);
+      ctx.save();
+      ctx.translate(-44, 0);
+      ctx.rotate(tassSwing);
+      ctx.strokeStyle = '#ff8b80';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4, 17); ctx.stroke();
+      ctx.fillStyle = '#ffe072';
+      ctx.beginPath(); ctx.arc(-4, 19, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.restore();
+    }
+
+    // Scabbard body (pastel navy-teal toy wood)
+    roundRect(ctx, -46, -6, 62, 12, 6);
+    ctx.fillStyle = '#6b94ab';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+    // Little gold rim collar & star band
+    ctx.fillStyle = '#ffd966';
+    ctx.fillRect(6, -6, 8, 12);
+    ctx.fillRect(-38, -6, 6, 12);
+    ctx.strokeRect(6, -6, 8, 12);
+
+    // If sword is in sheath or sliding back in during sheathing!
+    if (swordInSheath || (sheathe && sheatheProgress < 1)) {
+      const pullOut = swordInSheath
+        ? (stance ? 10 + Math.sin(time * 24) * 1.2 : 0)
+        : (1 - easeOutCubic(sheatheProgress)) * 42;
+      ctx.save();
+      ctx.translate(16 + pullOut, 0);
+
+      // Visible slice of gleaming toy blade peeking out during stance / sheathing
+      if (pullOut > 1) {
+        roundRect(ctx, -pullOut, -4.2, pullOut + 2, 8.4, 3);
+        ctx.fillStyle = '#eafaff';
+        ctx.fill();
+        ctx.strokeStyle = '#9acde2';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      // Flower/star golden toy tsuba guard
+      roundRect(ctx, -2, -11, 7, 22, 3.5);
+      ctx.fillStyle = '#ffd966';
+      ctx.fill();
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+      // Coral grip handle with cute diamond wrap
+      roundRect(ctx, 5, -5.5, 24, 11, 4);
+      ctx.fillStyle = '#ff8c7a';
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fff5d9';
+      ctx.fillRect(10, -3, 4, 6);
+      ctx.fillRect(18, -3, 4, 6);
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // ----- 4. Torso + Plump Diaper -----
+    const bodyY = hurt ? -28 : stance ? -44 : -48;
+    // Cute rounded onesie shirt
+    ctx.beginPath();
+    ctx.ellipse(0, bodyY - 18, 30, 30, 0, 0, Math.PI * 2);
+    ctx.fillStyle = shirt;
+    ctx.fill();
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+
+    // Plump white diaper!
+    ctx.beginPath();
+    ctx.ellipse(0, bodyY + 12, 33, 21, 0, 0, Math.PI * 2);
+    ctx.fillStyle = diaper;
+    ctx.fill();
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+    // Cute ruffled edge + yellow diaper tape tabs
+    ctx.fillStyle = '#ffe07f';
+    roundRect(ctx, -31, bodyY + 1, 14, 9, 4);
+    ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+    roundRect(ctx, 17, bodyY + 1, 14, 9, 4);
+    ctx.fill(); ctx.stroke();
+    // Coral woven sash (帯) wrapping above diaper
+    roundRect(ctx, -29, bodyY - 6, 58, 12, 6);
+    ctx.fillStyle = '#ff9482';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+
+    // Front leg/foot
+    if (!hurt) {
+      if (stance) {
+        drawFoot(22, -4, 0.14);
+      } else if (slash) {
+        drawFoot(30, -4, 0.18);
+      } else {
+        drawFoot(9 + stepA * 14, -4 - Math.max(0, stepA) * 7, -stepA * 0.25);
+      }
+    }
+
+    // ----- 5. Back arm (holding scabbard during stance/slash) -----
+    const drawArm = (ax, ay, rot, len = 24) => {
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(rot);
+      roundRect(ctx, -8, -8, len + 10, 17, 8.5);
+      ctx.fillStyle = shirt;
+      ctx.fill();
+      ctx.lineWidth = 3.2;
+      ctx.strokeStyle = lineCol;
+      ctx.stroke();
+      // Cute round baby hand
+      ctx.beginPath();
+      ctx.arc(len, 0, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = skin;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    if (stance) {
+      drawArm(-4, bodyY - 22, 2.35, 19);
+    } else if (whiff) {
+      drawArm(-10, bodyY - 22, -2.5 + Math.sin(time * 28) * 0.4, 22);
+    } else if (hurt) {
+      drawArm(-16, bodyY - 18, 2.1, 20);
+    }
+
+    // ----- 6. Bib (よだれかけ) when NOT flipped up over face -----
+    const drawBib = (bx, by, rot, liftScale = 1, showOnFace = false) => {
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(rot);
+      ctx.scale(1, liftScale);
+      // Scalloped rounded bib
+      ctx.beginPath();
+      ctx.moveTo(-22, 0);
+      ctx.quadraticCurveTo(-28, 18, -14, 26);
+      ctx.quadraticCurveTo(0, 32, 14, 26);
+      ctx.quadraticCurveTo(28, 18, 22, 0);
+      ctx.quadraticCurveTo(0, 7, -22, 0);
+      ctx.closePath();
+      ctx.fillStyle = bibCol;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = lineCol;
+      ctx.stroke();
+      // White scalloped trim dot arc
+      ctx.strokeStyle = bibEdge;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 8, 15, 0.28, Math.PI - 0.28);
+      ctx.stroke();
+      // Little strawberry / star emblem
+      if (!showOnFace) {
+        drawStar(ctx, 0, 15, 6.2, 2.8, 5, 0);
+        ctx.fillStyle = '#ffe57a';
+        ctx.fill();
+      } else {
+        // Flip side shows stitched cute pastel dot + crease
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath(); ctx.arc(-6, 14, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(6, 16, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    };
+
+    if (!hurt && !stance) {
+      // Bib rests on chest or swings during waddle / slash / sheathe
+      const bibRot = slash
+        ? -1.25
+        : sheathe
+        ? -0.22 * (1 - clamp(p.sheatheProg, 0, 1))
+        : whiff
+        ? 0.42
+        : Math.sin(p.walkPhase * 2) * 0.08;
+      const bibLiftY = slash ? -10 : 0;
+      const bibLiftX = slash ? -6 : 4;
+      drawBib(bibLiftX, bodyY - 38 + bibLiftY, bibRot, 1, false);
+    }
+
+    // ----- 7. Big Chubby Toddler Head (2 - 2.5 heads tall!) -----
+    const headX = stance ? 6 : slash ? 12 : whiff ? 18 : 2;
+    const headY = hurt ? -88 : stance ? -114 : -122;
+    ctx.save();
+    ctx.translate(headX, headY);
+    if (whiff) ctx.rotate(0.26);
+    if (stance) ctx.rotate(0.08);
+    if (hurt) ctx.rotate(-0.14);
+
+    // Cute ear
+    ctx.beginPath();
+    ctx.arc(-44, 6, 12, 0, Math.PI * 2);
+    ctx.fillStyle = skin;
+    ctx.fill();
+    ctx.lineWidth = 3.4;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+
+    // Big adorable rounded head
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 50, 46, 0, 0, Math.PI * 2);
+    ctx.fillStyle = skin;
+    ctx.fill();
+    ctx.lineWidth = 3.8;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+
+    // Fluffy baby top hair & bouncy curl!
+    const curlSway = Math.sin(time * 6 + p.walkPhase) * 0.15 + (slash ? -0.35 : stance ? -0.2 : 0);
+    ctx.save();
+    ctx.translate(-2, -44);
+    ctx.rotate(curlSway);
+    ctx.beginPath();
+    ctx.moveTo(-12, 6);
+    ctx.bezierCurveTo(-18, -16, 10, -24, 14, -10);
+    ctx.bezierCurveTo(18, -2, 6, 3, 2, -2);
+    ctx.fillStyle = '#8b6251';
+    ctx.fill();
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = lineCol;
+    ctx.stroke();
+    ctx.restore();
+
+    // Soft wispy baby hair bangs along top-left contour (no floating oval spot!)
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-40, -18);
+    ctx.quadraticCurveTo(-36, -34, -22, -40);
+    ctx.quadraticCurveTo(-24, -28, -32, -20);
+    ctx.quadraticCurveTo(-36, -15, -40, -18);
+    ctx.closePath();
+    ctx.fillStyle = '#8b6251';
+    ctx.fill();
+    ctx.restore();
+
+    // Rosy pastel cheeks
+    ctx.fillStyle = blush;
+    ctx.globalAlpha = isGhost ? ghostAlpha * 0.55 : 0.72;
+    ctx.beginPath(); ctx.ellipse(-18, 12, 10, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(29, 12, 9.5, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = isGhost ? ghostAlpha : 1;
+
+    // Expressions!
+    if (hurt) {
+      // Big watery crying eyes (目に涙!)
+      [-6, 22].forEach((ex) => {
+        ctx.fillStyle = '#4a3530';
+        ctx.beginPath(); ctx.arc(ex, -3, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(ex - 2, -5.5, 2.5, 0, Math.PI * 2); ctx.fill();
+        // Glistening pastel-blue tear pools & falling droplets
+        ctx.fillStyle = '#7ad4ff';
+        ctx.beginPath();
+        ctx.ellipse(ex, 4.5, 6.8, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // Tear streams flying sideways!
+      if (!isGhost) {
+        const tf = (time * 9) % 1;
+        ctx.fillStyle = '#8ce0ff';
+        ctx.strokeStyle = '#53a6d4';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(-20 - tf * 18, 2 + Math.sin(tf * 3) * 6, 6, 3.5, -0.4, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(36 + tf * 18, 1 + Math.sin(tf * 3 + 1) * 6, 6, 3.5, 0.4, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      // Bib flipped RIGHT UP over mouth/face! (よだれかけが顔にかかる!)
+      drawBib(6, 40, Math.PI + Math.sin(time * 8) * 0.08, 1.16, true);
+    } else if (stance) {
+      // Dead-serious chibi samurai eyes + sharp brows + glint!
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = 3.2;
+      // Sharp brows
+      ctx.beginPath(); ctx.moveTo(-16, -13); ctx.lineTo(-1, -7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(31, -13); ctx.lineTo(17, -7); ctx.stroke();
+      // Focused narrow dark eyes
+      ctx.fillStyle = '#3d2c28';
+      roundRect(ctx, -12, -5, 11, 7, 3.5); ctx.fill();
+      roundRect(ctx, 18, -5, 11, 7, 3.5); ctx.fill();
+      // Sharp eye glint
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-4, -3, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(25, -3, 2, 0, Math.PI * 2); ctx.fill();
+      // Serious tiny flat mouth
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(4, 15); ctx.lineTo(14, 15); ctx.stroke();
+    } else if (slash) {
+      // Fierce cool anime flash eye line
+      ctx.strokeStyle = '#3d2c28'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-13, -4); ctx.lineTo(-1, -2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(17, -2); ctx.lineTo(31, -5); ctx.stroke();
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(4, 14); ctx.quadraticCurveTo(10, 20, 16, 14); ctx.stroke();
+    } else if (sheathe) {
+      // Serenely closed poker-face eyes ("nothing happened")
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-1, -2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(17, -2); ctx.lineTo(29, -2); ctx.stroke();
+      // Tiny calm smirk
+      ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(4, 14); ctx.quadraticCurveTo(10, 17, 15, 12); ctx.stroke();
+    } else if (whiff) {
+      // Dizzy eyes + surprised 'o' mouth
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 2.8;
+      [-5, 22].forEach((ex) => {
+        ctx.beginPath(); ctx.moveTo(ex - 4, -5); ctx.lineTo(ex + 4, 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ex + 4, -5); ctx.lineTo(ex - 4, 2); ctx.stroke();
+      });
+      ctx.fillStyle = '#ff9898';
+      ctx.beginPath(); ctx.arc(9, 15, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.stroke();
+    } else {
+      // Peaceful adorable waddle dot eyes!
+      ctx.fillStyle = '#4a3530';
+      const blinking = (time % 4.3) > 4.18;
+      if (blinking) {
+        ctx.strokeStyle = lineCol; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-10, -2); ctx.lineTo(-2, -2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(18, -2); ctx.lineTo(26, -2); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(-6, -2, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(22, -2, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(-7.6, -4, 1.9, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(20.4, -4, 1.9, 0, Math.PI * 2); ctx.fill();
+      }
+      // Sweet tiny baby smile
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(8, 11, 5.5, 0.25, Math.PI - 0.25); ctx.stroke();
+    }
+    ctx.restore(); // end head
+
+    // ----- 8. Front arm + Drawn Toy Sword during 一閃 -----
+    if (slash) {
+      // Swept arm extending forward holding the gleaming toy katana!
+      ctx.save();
+      ctx.translate(16, bodyY - 18);
+      ctx.rotate(-0.18);
+      // Arm
+      roundRect(ctx, -6, -8, 34, 16, 8);
+      ctx.fillStyle = shirt; ctx.fill();
+      ctx.lineWidth = 3.2; ctx.strokeStyle = lineCol; ctx.stroke();
+      ctx.beginPath(); ctx.arc(28, 0, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = skin; ctx.fill(); ctx.stroke();
+
+      // Toy katana blade extended out sharply
+      ctx.save();
+      ctx.translate(28, 0);
+      ctx.rotate(-0.12);
+      roundRect(ctx, -18, -5, 22, 10, 4);
+      ctx.fillStyle = '#ff8c7a'; ctx.fill(); ctx.stroke();
+      // Guard
+      roundRect(ctx, 2, -12, 7, 24, 3.5);
+      ctx.fillStyle = '#ffd966'; ctx.fill(); ctx.stroke();
+      // Rounded safe toy blade with bright gleam
+      ctx.beginPath();
+      ctx.moveTo(9, -6);
+      ctx.lineTo(94, -5);
+      ctx.quadraticCurveTo(108, -2, 104, 4);
+      ctx.quadraticCurveTo(96, 7, 9, 6);
+      ctx.closePath();
+      const bg = ctx.createLinearGradient(9, -6, 9, 6);
+      bg.addColorStop(0, '#ffffff');
+      bg.addColorStop(0.55, '#dff7ff');
+      bg.addColorStop(1, '#9fd9f0');
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.strokeStyle = '#5d8499'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+    } else if (stance) {
+      // Hand gripping hilt across waist, ready!
+      drawArm(12, bodyY - 22, 0.72, 21);
+
+      // Dramatic floating bib fluttering forward/outward off chest in the samurai breeze!
+      const floatY = Math.sin(time * 10) * 4.5;
+      const floatRot = -0.82 - Math.sin(time * 8.5) * 0.14;
+      drawBib(12, bodyY - 38 + floatY * 0.5, floatRot, 1.04, false);
+      // Subtle breeze arcs under floating bib
+      if (!isGhost) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(26, bodyY - 12 + floatY * 0.4);
+        ctx.quadraticCurveTo(44, bodyY - 20 + floatY, 56, bodyY - 10 + floatY * 0.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Dramatic tsuba glint flash!
+      if (!isGhost && p.stanceFlash > 0) {
+        const gf = p.stanceFlash;
+        ctx.save();
+        ctx.translate(22, bodyY + 1);
+        ctx.fillStyle = `rgba(255, 250, 210, ${gf})`;
+        drawFourPointGlint(ctx, 0, 0, 30 * gf + 8, time * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 255, 255, ${gf})`;
+        ctx.beginPath(); ctx.arc(0, 0, 6 * gf, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    } else if (sheathe) {
+      // Cool pose sliding blade home!
+      const prog = clamp(p.sheatheProg, 0, 1);
+      drawArm(8, bodyY - 24, 0.95 - prog * 0.15, 19);
+      if (!isGhost && p.sheatheSpark > 0) {
+        ctx.save();
+        ctx.translate(10, bodyY + 2);
+        ctx.fillStyle = `rgba(255, 244, 158, ${p.sheatheSpark})`;
+        drawFourPointGlint(ctx, 0, 0, 20 * p.sheatheSpark, Math.PI / 4);
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (whiff) {
+      // Flailing forward arm holding wild toy sword
+      ctx.save();
+      ctx.translate(14, bodyY - 20);
+      ctx.rotate(0.4 + Math.sin(time * 32) * 0.45);
+      roundRect(ctx, -6, -8, 28, 16, 8);
+      ctx.fillStyle = shirt; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = lineCol; ctx.stroke();
+      // Toy blade wobbling awkwardly
+      roundRect(ctx, 22, -4, 62, 8, 4);
+      ctx.fillStyle = '#dff5ff'; ctx.fill();
+      ctx.strokeStyle = '#6d94a8'; ctx.stroke();
+      ctx.restore();
+    } else if (hurt) {
+      drawArm(14, bodyY - 16, 0.65, 18);
+    } else {
+      // Cute waddle arm swing!
+      drawArm(6, bodyY - 22, 0.78 - stepA * 0.42, 18);
+    }
+
+    ctx.restore();
+  }
+
+  // =========================================================
+  // Toy Enemy Renderers (cute rounded shapes, zero gore/scary!)
+  // =========================================================
+  function drawEnemyShadow(ctx, x, radius, lift = 0) {
+    const s = clamp(1 - lift / 120, 0.5, 1.05);
+    ctx.fillStyle = 'rgba(93, 69, 62, 0.18)';
+    ctx.beginPath();
+    ctx.ellipse(x, GROUND_Y + 5, radius * s, 9 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawEnemy(ctx, e, time) {
+    const isDying = e.state === 'sliced';
+    const sliceT = isDying ? clamp(e.sliceTimer / e.sliceDelay, 0, 1) : 0;
+    const facing = -e.side; // Faces toddler at center!
+
+    if (!isDying) {
+      drawEnemyShadow(ctx, e.x, e.radius * 0.95, Math.abs(e.hopY));
+    }
+
+    // Visual alert ring when entering slash range
+    if (!isDying && e.inRange) {
+      ctx.save();
+      ctx.globalAlpha = 0.55 + Math.sin(time * 12) * 0.2;
+      ctx.strokeStyle = e.priority ? '#ff6f59' : '#ffb86c';
+      ctx.lineWidth = e.priority ? 4 : 3;
+      ctx.beginPath();
+      ctx.ellipse(e.x, GROUND_Y + 5, e.radius * 1.15, 14, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const renderBody = (part) => {
+      ctx.save();
+      ctx.translate(e.x, GROUND_Y + e.hopY);
+      if (isDying) {
+        // Delayed anime split! Top half gently glides off diagonally along the cut plane
+        const slide = easeOutCubic(sliceT) * 16;
+        if (part === 'top') {
+          ctx.translate(-facing * slide * 0.8, -slide * 0.35);
+          ctx.rotate(-facing * sliceT * 0.14);
+        } else {
+          ctx.translate(facing * slide * 0.16, 0);
+        }
+        // Clip along diagonal cut line matching the visual cut glow
+        const cutSlope = e.side > 0 ? 17 : -17;
+        ctx.beginPath();
+        if (part === 'top') {
+          ctx.moveTo(-120, -200);
+          ctx.lineTo(120, -200);
+          ctx.lineTo(120, -51 + cutSlope);
+          ctx.lineTo(-120, -51 - cutSlope);
+        } else {
+          ctx.moveTo(-120, -51 - cutSlope);
+          ctx.lineTo(120, -51 + cutSlope);
+          ctx.lineTo(120, 40);
+          ctx.lineTo(-120, 40);
+        }
+        ctx.closePath();
+        ctx.clip();
+      }
+
+      ctx.scale(facing * e.scaleX, e.scaleY);
+      ctx.rotate(e.wobble);
+
+      if (e.type === 'block') {
+        drawBlockSoldier(ctx, e, time, isDying);
+      } else if (e.type === 'plushie') {
+        drawPlushie(ctx, e, time, isDying);
+      } else {
+        drawCushion(ctx, e, time, isDying);
+      }
+      ctx.restore();
+    };
+
+    if (isDying) {
+      renderBody('bottom');
+      renderBody('top');
+      // Glowing pastel diagonal cut gleam during delayed beat!
+      ctx.save();
+      ctx.translate(e.x, GROUND_Y - 51);
+      ctx.rotate(Math.atan2(e.side > 0 ? 17 : -17, 120));
+      ctx.globalAlpha = 1 - sliceT * 0.4;
+      ctx.fillStyle = '#fff9d6';
+      roundRect(ctx, -e.radius * 1.65, -3.5, e.radius * 3.3, 7, 3.5);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      renderBody('all');
+    }
+
+    // Cushion 2-hit indicator pips cleanly floating overhead!
+    if (!isDying && e.type === 'cushion') {
+      const pipY = GROUND_Y + e.hopY - 122;
+      for (let i = 0; i < 2; i++) {
+        const px = e.x + (i - 0.5) * 24;
+        const active = i < e.hp;
+        ctx.save();
+        ctx.translate(px, pipY + (active ? Math.sin(time * 6 + i) * 2 : 0));
+        ctx.beginPath();
+        ctx.moveTo(0, -9); ctx.lineTo(8, 0); ctx.lineTo(0, 9); ctx.lineTo(-8, 0);
+        ctx.closePath();
+        ctx.fillStyle = active ? '#ffbe4f' : 'rgba(255,255,255,0.45)';
+        ctx.fill();
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Tiny cute '!' glint when priority threat enters slash range
+    if (!isDying && e.inRange && e.priority) {
+      const iy = GROUND_Y + e.hopY - (e.type === 'cushion' ? 148 : 132) + Math.sin(time * 14) * 3;
+      ctx.save();
+      ctx.translate(e.x, iy);
+      ctx.fillStyle = '#fff4c2';
+      ctx.strokeStyle = '#e86858';
+      ctx.lineWidth = 2.6;
+      drawFourPointGlint(ctx, 0, 0, 13, 0);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function drawBlockSoldier(ctx, e, time, isDying) {
+    const step = Math.sin(e.animPhase);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.4;
+
+    // Tiny wooden marching boots
+    const f1 = step * 10;
+    roundRect(ctx, -18 + f1, -13, 18, 13, 5);
+    ctx.fillStyle = '#d4a373'; ctx.fill(); ctx.stroke();
+    roundRect(ctx, 2 - f1, -13, 18, 13, 5);
+    ctx.fillStyle = '#c99362'; ctx.fill(); ctx.stroke();
+
+    // Wooden block tunic body
+    roundRect(ctx, -26, -64, 52, 54, 10);
+    ctx.fillStyle = e.color; ctx.fill(); ctx.stroke();
+    // Cute diagonal toy strap & wooden button dots
+    ctx.strokeStyle = '#fff8df';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-18, -56); ctx.lineTo(18, -20); ctx.stroke();
+    ctx.fillStyle = '#ffd966';
+    ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -38, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Little harmless wooden toy drumstick/flag
+    ctx.save();
+    ctx.translate(22, -46);
+    ctx.rotate(-0.35 + step * 0.25);
+    roundRect(ctx, -4, -30, 8, 36, 4);
+    ctx.fillStyle = '#f2cfa3'; ctx.fill();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = OUTLINE; ctx.stroke();
+    ctx.fillStyle = '#ffe17d';
+    ctx.beginPath(); ctx.arc(0, -33, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+
+    // Round wooden block head
+    roundRect(ctx, -23, -104, 46, 42, 16);
+    ctx.fillStyle = '#ffeed6'; ctx.fill();
+    ctx.lineWidth = 3.4; ctx.strokeStyle = OUTLINE; ctx.stroke();
+
+    // Rosy toy cheeks
+    ctx.fillStyle = 'rgba(255, 146, 158, 0.65)';
+    ctx.beginPath(); ctx.arc(-9, -76, 5.2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(14, -76, 5.2, 0, Math.PI * 2); ctx.fill();
+
+    // Eyes
+    if (isDying) {
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(-6, -86); ctx.lineTo(1, -82); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(1, -86); ctx.lineTo(-6, -82); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(11, -86); ctx.lineTo(18, -82); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(18, -86); ctx.lineTo(11, -82); ctx.stroke();
+    } else {
+      ctx.fillStyle = OUTLINE;
+      ctx.beginPath(); ctx.arc(-1, -84, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(14, -84, 3.8, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Tall cute pastel toy helmet with pom-pom!
+    roundRect(ctx, -22, -130, 44, 28, 10);
+    ctx.fillStyle = '#ff9aa2'; ctx.fill();
+    ctx.lineWidth = 3.4; ctx.strokeStyle = OUTLINE; ctx.stroke();
+    // Brim
+    roundRect(ctx, -27, -106, 54, 8, 4);
+    ctx.fillStyle = '#ffd966'; ctx.fill(); ctx.stroke();
+    // Pom-pom
+    ctx.fillStyle = '#fff5b8';
+    ctx.beginPath(); ctx.arc(0, -136, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  function drawPlushie(ctx, e, time, isDying) {
+    const bounce = Math.sin(e.animPhase);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.4;
+
+    // Stubby hopping feet
+    ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.ellipse(-14, -8 - Math.max(0, bounce) * 5, 11, 8, -0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(14, -8 - Math.max(0, -bounce) * 5, 11, 8, 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Round chubby ears (behind head)
+    const drawEar = (ex, ey) => {
+      ctx.fillStyle = e.color;
+      ctx.beginPath(); ctx.arc(ex, ey, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe5ee';
+      ctx.beginPath(); ctx.arc(ex, ey, 7.5, 0, Math.PI * 2); ctx.fill();
+    };
+    if (e.variant === 1) {
+      // Cute bunny-plush long floppy ears!
+      ctx.fillStyle = e.color;
+      ctx.beginPath(); ctx.ellipse(-14, -110, 10, 24, -0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(14, -110, 10, 24, 0.22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffe6ef';
+      ctx.beginPath(); ctx.ellipse(-14, -110, 5, 15, -0.22, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(14, -110, 5, 15, 0.22, 0, Math.PI * 2); ctx.fill();
+    } else {
+      drawEar(-24, -92);
+      drawEar(22, -92);
+    }
+
+    // Plump oval teddy body
+    ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.ellipse(0, -34, 30, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Cream belly patch
+    ctx.fillStyle = '#fff5ea';
+    ctx.beginPath(); ctx.ellipse(4, -32, 16, 15, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Stubby waving arms
+    ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.ellipse(26, -42 + bounce * 6, 12, 8.5, -0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Cute bow ribbon on neck
+    ctx.fillStyle = '#ff98b6';
+    ctx.beginPath(); ctx.ellipse(-7, -56, 8, 5, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(9, -56, 8, 5, -0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe082';
+    ctx.beginPath(); ctx.arc(1, -56, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Big cute round head
+    ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.ellipse(0, -76, 33, 28, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Cream muzzle oval
+    ctx.fillStyle = '#fff7ef';
+    ctx.beginPath(); ctx.ellipse(8, -68, 13, 9.5, 0, 0, Math.PI * 2); ctx.fill();
+    // Tiny cute nose
+    ctx.fillStyle = OUTLINE;
+    ctx.beginPath(); ctx.ellipse(10, -71, 4.2, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Button eyes
+    if (isDying) {
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(-4, -80, 4.5, Math.PI * 0.2, Math.PI * 1.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(16, -80, 4.5, Math.PI * 0.2, Math.PI * 1.1); ctx.stroke();
+    } else {
+      ctx.fillStyle = OUTLINE;
+      ctx.beginPath(); ctx.arc(-4, -80, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(16, -80, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-5, -81.4, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(15, -81.4, 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawCushion(ctx, e, time, isDying) {
+    const wounded = e.hp === 1 && !isDying;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.6;
+
+    // 4 cute pinched corner tassels
+    const drawCorner = (cx, cy) => {
+      ctx.fillStyle = '#ff9aa2';
+      ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    };
+    drawCorner(-38, -86);
+    drawCorner(38, -86);
+    drawCorner(-38, -14);
+    drawCorner(38, -14);
+
+    // Big plump pillow shape (2 hits!)
+    roundRect(ctx, -40, -90, 80, 80, 28);
+    ctx.fillStyle = wounded ? '#ffe7aa' : e.color;
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute soft polka-dot pattern on cushion
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    [[-20, -68], [20, -68], [-22, -28], [22, -28], [0, -76]].forEach(([dx, dy]) => {
+      ctx.beginPath(); ctx.arc(dx, dy, 5.5, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Stitched border piping
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(93, 69, 62, 0.25)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, -32, -82, 64, 64, 22);
+    ctx.stroke();
+    ctx.restore();
+
+    // Wounded crease & cute taped band-aid seam after 1st slash!
+    if (wounded) {
+      ctx.strokeStyle = '#d98862';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-36, -62);
+      ctx.quadraticCurveTo(0, -44, 36, -54);
+      ctx.stroke();
+      // Little white puff/band-aid patch on cut
+      ctx.save();
+      ctx.translate(-12, -56);
+      ctx.rotate(0.25);
+      roundRect(ctx, -10, -5, 20, 10, 4);
+      ctx.fillStyle = '#fff5ea'; ctx.fill();
+      ctx.strokeStyle = '#d6a488'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    }
+
+    // Cheek blush
+    ctx.fillStyle = 'rgba(255, 138, 152, 0.6)';
+    ctx.beginPath(); ctx.ellipse(-15, -42, 7.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(23, -42, 7.5, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Cushion eyes
+    if (isDying) {
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-10, -52); ctx.lineTo(-2, -48); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(16, -52); ctx.lineTo(8, -48); ctx.stroke();
+    } else if (wounded) {
+      // Surprised 'O O' eyes!
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(-6, -52, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(14, -52, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = OUTLINE;
+      ctx.beginPath(); ctx.arc(-5, -52, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(15, -52, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(4, -36, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Cute sleepy-determined brow eyes
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12, -55); ctx.lineTo(-1, -50); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(20, -55); ctx.lineTo(9, -50); ctx.stroke();
+      ctx.fillStyle = OUTLINE;
+      ctx.beginPath(); ctx.arc(-5, -47, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(13, -47, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -37); ctx.lineTo(8, -37); ctx.stroke();
+    }
+  }
+
+  // =========================================================
+  // Slash Arc & Dramatic Iai VFX Renderer
+  // =========================================================
+  function drawSlashArc(ctx, s, halfW) {
+    const t = clamp(s.age / s.life, 0, 1);
+    const alpha = Math.pow(1 - t, 1.35);
+
+    ctx.save();
+    ctx.translate(s.ox, s.oy);
+    ctx.scale(s.dir, 1);
+
+    if (s.tier >= 3) {
+      // むそう (combo 20+): MASSIVE full-screen luminous slash cutting edge-to-edge!!
+      const width = (halfW * 2.55);
+      const thick = (1 - t * 0.85) * 44;
+      ctx.save();
+      ctx.rotate(-0.14 + s.angleJitter);
+
+      // Outer pastel-coral/gold aura ribbon
+      ctx.globalAlpha = alpha * 0.78;
+      ctx.fillStyle = '#ff98b6';
+      ctx.beginPath();
+      ctx.moveTo(-width * 0.55, 0);
+      ctx.quadraticCurveTo(0, -thick * 1.45, width * 0.58, 0);
+      ctx.quadraticCurveTo(0, thick * 1.1, -width * 0.55, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Middle aqua-gold shimmer ribbon
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.fillStyle = '#8ef0ff';
+      ctx.beginPath();
+      ctx.moveTo(-width * 0.55, 0);
+      ctx.quadraticCurveTo(0, -thick * 0.95, width * 0.58, 0);
+      ctx.quadraticCurveTo(0, thick * 0.72, -width * 0.55, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Razor white core line
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#fffef5';
+      ctx.beginPath();
+      ctx.moveTo(-width * 0.62, 0);
+      ctx.quadraticCurveTo(0, -thick * 0.42, width * 0.64, 0);
+      ctx.quadraticCurveTo(0, thick * 0.36, -width * 0.62, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Secondary crossing thin sparkle arc
+      ctx.strokeStyle = `rgba(255, 240, 150, ${alpha * 0.9})`;
+      ctx.lineWidth = Math.max(1, 5 * (1 - t));
+      ctx.beginPath();
+      ctx.moveTo(-width * 0.38, 36);
+      ctx.quadraticCurveTo(40, -54, width * 0.48, -28);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    // Razor-tapered anime crescent slash arc (sharp pointed tips!)
+    const R = s.radius + t * 30;
+    const startA = -1.32;
+    const endA = 0.98;
+    const midA = (startA + endA) * 0.5;
+    const arcW = (s.tier >= 2 ? 48 : s.tier >= 1 ? 38 : 30) * (1 - t * 0.72);
+
+    const drawCrescent = (rOut, thickness, color, alphaVal) => {
+      const sx = Math.cos(startA) * rOut;
+      const sy = Math.sin(startA) * rOut;
+      const ex = Math.cos(endA) * rOut;
+      const ey = Math.sin(endA) * rOut;
+      const cpOutX = Math.cos(midA) * (rOut + thickness * 0.42);
+      const cpOutY = Math.sin(midA) * (rOut + thickness * 0.42);
+      const cpInX = Math.cos(midA) * Math.max(8, rOut - thickness * 1.45);
+      const cpInY = Math.sin(midA) * Math.max(8, rOut - thickness * 1.45);
+      ctx.globalAlpha = alphaVal;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(cpOutX, cpOutY, ex, ey);
+      ctx.quadraticCurveTo(cpInX, cpInY, sx, sy);
+      ctx.closePath();
+      ctx.fill();
+    };
+
+    ctx.save();
+    ctx.rotate(s.angleJitter);
+    // Outer vibrant pastel halo crescent
+    drawCrescent(R + 4, arcW, s.tier >= 3 ? '#ffd95e' : s.tier >= 2 ? '#ff89aa' : s.tier >= 1 ? '#64d2ff' : '#6ee2c5', alpha * 0.92);
+    // Inner bright aqua/gold flash streak
+    drawCrescent(R + 1, arcW * 0.68, s.tier >= 2 ? '#fff0a8' : '#b8f3ff', alpha * 0.96);
+    // Pure white crisp flash core
+    drawCrescent(R - 1, arcW * 0.38, '#ffffff', alpha);
+
+    // Star impact burst at target point!
+    if (t < 0.78) {
+      const bt = 1 - t / 0.78;
+      ctx.fillStyle = s.tier >= 3 ? '#fff3a1' : '#ffffff';
+      drawFourPointGlint(ctx, s.targetDx, -8, (s.tier >= 3 ? 78 : 52) * bt, t * 1.4);
+      ctx.fill();
+      ctx.strokeStyle = s.tier >= 2 ? '#ff98b6' : '#7adcf7';
+      ctx.lineWidth = 3 * bt;
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
+  // =========================================================
+  // Main Game Controller
+  // =========================================================
+  class Game {
+    constructor() {
+      this.canvas = document.getElementById('game');
+      this.ctx = this.canvas.getContext('2d');
+      this.audio = new AudioEngine();
+
+      // DOM refs
+      this.hudEl = document.getElementById('hud');
+      this.titleEl = document.getElementById('title-overlay');
+      this.gameoverEl = document.getElementById('gameover-overlay');
+      this.scoreEl = document.getElementById('score-val');
+      this.killsEl = document.getElementById('kills-val');
+      this.rankCard = document.getElementById('rank-card');
+      this.rankNameEl = document.getElementById('rank-name');
+      this.rankBarEl = document.getElementById('rank-bar-fill');
+      this.comboBadge = document.getElementById('combo-badge');
+      this.comboNumEl = document.getElementById('combo-num');
+      this.comboMultEl = document.getElementById('combo-mult');
+      this.tapHintsEl = document.getElementById('tap-hints');
+      this.startBtn = document.getElementById('start-btn');
+      this.retryBtn = document.getElementById('retry-btn');
+      this.soundBtn = document.getElementById('sound-btn');
+      this.soundIconOn = document.getElementById('sound-icon-on');
+      this.soundIconOff = document.getElementById('sound-icon-off');
+
+      initLivesIcons();
+
+      // Viewport metrics
+      this.dpr = 1;
+      this.cssW = 1280;
+      this.cssH = 720;
+      this.viewScale = 1;
+      this.halfVisW = 640;
+      this.topVisY = 0;
+      this.botVisY = LOGICAL_H;
+
+      // Mode & meta stats
+      this.mode = 'title'; // 'title' | 'playing' | 'gameover'
+      this.time = 0;
+      this.score = 0;
+      this.kills = 0;
+      this.combo = 0;
+      this.maxCombo = 0;
+      this.rankIndex = 0;
+      this.rankStep = 0; // 0..5 hits toward next rank
+      this.bestRankIndex = 0;
+      this.lives = MAX_LIVES;
+      this.hintsHidden = false;
+      this.gameOverTimer = 0;
+
+      // Camera & timing feel
+      this.scrollX = 0;
+      this.scrollSpeed = 0;
+      this.hitstop = 0;
+      this.slowmoTimer = 0;
+      this.slowmoFactor = 1;
+      this.shakeMag = 0;
+      this.camZoom = 1;
+      this.camZoomTarget = 1;
+      this.camPanX = 0;
+      this.camPanTargetX = 0;
+      this.musouDark = 0;
+
+      // Input buffering
+      this.bufferedDir = 0;
+      this.bufferedAt = 0;
+
+      // Side tap flash rings
+      this.tapFlashes = [];
+
+      // Toddler entity
+      this.player = this._makePlayer();
+
+      // World arrays
+      this.enemies = [];
+      this.slashes = [];
+      this.particles = [];
+      this.afterimages = [];
+      this.popups = [];
+      this.stamp = null;
+
+      // Spawn director
+      this.spawnTimer = 0.9;
+      this.waveCount = 0;
+      this.lastSpawnSide = 1;
+
+      // Bindings
+      this._onResize = this._onResize.bind(this);
+      this._onPointerDown = this._onPointerDown.bind(this);
+      this._onKeyDown = this._onKeyDown.bind(this);
+      this._loop = this._loop.bind(this);
+
+      window.addEventListener('resize', this._onResize);
+      this.canvas.addEventListener('pointerdown', this._onPointerDown);
+      window.addEventListener('keydown', this._onKeyDown);
+
+      this.startBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.audio.unlock();
+        this.startGame();
+      });
+      this.retryBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.audio.unlock();
+        if (this.gameOverTimer >= 0.5) this.startGame();
+      });
+      this.soundBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.audio.unlock();
+        const muted = this.audio.toggleMute();
+        this.soundIconOn.style.display = muted ? 'none' : '';
+        this.soundIconOff.style.display = muted ? '' : 'none';
+      });
+
+      this._onResize();
+      this._syncHUD();
+
+      this.lastFrame = performance.now();
+      requestAnimationFrame(this._loop);
+    }
+
+    _makePlayer() {
+      return {
+        x: 0,
+        targetX: 0,
+        yOffset: 0,
+        facing: 1,
+        state: 'waddle', // waddle | stance | slash | sheathe | whiff | hurt
+        stateTimer: 0,
+        walkPhase: 0,
+        lastStepHalf: 0,
+        scaleX: 1,
+        scaleY: 1,
+        tilt: 0,
+        capeAmount: 0,
+        stanceFlash: 0,
+        sheatheProg: 0,
+        sheatheSpark: 0,
+        sheathedClicked: false,
+        lastStanceDir: 0,
+        afterimageTick: 0,
+      };
+    }
+
+    _onResize() {
+      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.cssW = window.innerWidth;
+      this.cssH = window.innerHeight;
+      this.canvas.width = Math.round(this.cssW * this.dpr);
+      this.canvas.height = Math.round(this.cssH * this.dpr);
+
+      // Fit full height AND at least MIN_LOGICAL_W horizontally with zero black bars!
+      this.viewScale = Math.min(this.cssH / LOGICAL_H, this.cssW / MIN_LOGICAL_W);
+      this.halfVisW = (this.cssW / this.viewScale) * 0.5;
+      const visH = this.cssH / this.viewScale;
+      // Keep vertical bounds centered on LOGICAL_H * 0.5 matching _render()
+      const extraH = visH - LOGICAL_H;
+      this.topVisY = -extraH * 0.5;
+      this.botVisY = LOGICAL_H + extraH * 0.5;
+    }
+
+    startGame() {
+      this.mode = 'playing';
+      this.score = 0;
+      this.kills = 0;
+      this.combo = 0;
+      this.maxCombo = 0;
+      this.rankIndex = 0;
+      this.rankStep = 0;
+      this.bestRankIndex = 0;
+      this.lives = MAX_LIVES;
+      this.hintsHidden = false;
+      this.gameOverTimer = 0;
+
+      this.hitstop = 0;
+      this.slowmoTimer = 0;
+      this.slowmoFactor = 1;
+      this.shakeMag = 0;
+      this.camZoom = 1;
+      this.camZoomTarget = 1;
+      this.camPanX = 0;
+      this.camPanTargetX = 0;
+      this.musouDark = 0;
+      this.bufferedDir = 0;
+
+      this.player = this._makePlayer();
+      this.enemies = [];
+      this.slashes = [];
+      this.particles = [];
+      this.afterimages = [];
+      this.popups = [];
+      this.tapFlashes = [];
+      this.stamp = null;
+
+      this.waveCount = 0;
+      this.spawnTimer = 0.72;
+      this.lastSpawnSide = 1;
+
+      this.titleEl.classList.remove('visible');
+      this.gameoverEl.classList.remove('visible');
+      this.hudEl.classList.add('visible');
+      this.tapHintsEl.classList.remove('hidden');
+      this._resetLivesVisual();
+      this._syncHUD();
+
+      // Immediate welcoming first toy soldier entering from right side!
+      this._spawnEnemy('block', 1, 560, 148);
+    }
+
+    _resetLivesVisual() {
+      const icons = document.querySelectorAll('#lives-wrap .life-icon');
+      icons.forEach((el) => {
+        el.classList.remove('lost', 'pop');
+      });
+    }
+
+    _loseLifeVisual(remaining) {
+      const icons = document.querySelectorAll('#lives-wrap .life-icon');
+      if (icons[remaining]) {
+        icons[remaining].classList.add('lost', 'pop');
+      }
+    }
+
+    _syncHUD(comboPunch = false, rankAnim = null) {
+      const r = RANKS[this.rankIndex];
+      this.scoreEl.textContent = String(this.score);
+      this.killsEl.textContent = String(this.kills);
+      this.rankNameEl.textContent = r.name;
+      this.rankNameEl.style.color = r.color;
+      this.rankCard.style.background = r.badgeBg;
+      this.rankCard.style.borderColor = r.accent;
+
+      const fillPct = this.rankIndex >= RANKS.length - 1 ? 100 : (this.rankStep / 5) * 100;
+      this.rankBarEl.style.width = `${fillPct}%`;
+      this.rankBarEl.style.background = r.accent;
+
+      if (rankAnim) {
+        this.rankCard.classList.remove('rank-up', 'rank-down');
+        void this.rankCard.offsetWidth;
+        this.rankCard.classList.add(rankAnim);
+      }
+
+      if (this.combo >= 2 && this.mode === 'playing') {
+        this.comboBadge.classList.add('visible');
+        this.comboNumEl.textContent = String(this.combo);
+        this.comboMultEl.textContent = `×${this._getMultiplier()}`;
+        if (comboPunch) {
+          this.comboBadge.classList.remove('punch');
+          void this.comboBadge.offsetWidth;
+          this.comboBadge.classList.add('punch');
+        }
+      } else {
+        this.comboBadge.classList.remove('visible');
+      }
+    }
+
+    _getMultiplier() {
+      // Clear combo multiplier scaling aligned to rank tiers (×1, ×2, ×3, ×4, ×5)
+      return Math.min(5, 1 + Math.floor(this.combo / 5));
+    }
+
+    // ---------------------------------------------------------
+    // Input Handling (Only Left Half / Right Half + Arrow Keys)
+    // ---------------------------------------------------------
+    _onPointerDown(e) {
+      e.preventDefault();
+      this.audio.unlock();
+      if (this.mode !== 'playing') return;
+      const rect = this.canvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const dir = px < rect.width * 0.5 ? -1 : 1;
+      this._queueSlashInput(dir, e.clientX, e.clientY);
+    }
+
+    _onKeyDown(e) {
+      if (e.repeat) return;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        e.preventDefault();
+        this.audio.unlock();
+        if (this.mode === 'playing') this._queueSlashInput(-1, this.cssW * 0.22, this.cssH * 0.55);
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        e.preventDefault();
+        this.audio.unlock();
+        if (this.mode === 'playing') this._queueSlashInput(1, this.cssW * 0.78, this.cssH * 0.55);
+      } else if (e.code === 'Space' || e.code === 'Enter') {
+        if (this.mode === 'title') {
+          e.preventDefault();
+          this.audio.unlock();
+          this.startGame();
+        } else if (this.mode === 'gameover' && this.gameOverTimer >= 0.5) {
+          e.preventDefault();
+          this.audio.unlock();
+          this.startGame();
+        }
+      }
+    }
+
+    _queueSlashInput(dir, screenX, screenY) {
+      // Subtle translucent visual ripple on tapped side
+      this.tapFlashes.push({
+        side: dir,
+        age: 0,
+        life: 0.26,
+      });
+
+      this.bufferedDir = dir;
+      this.bufferedAt = performance.now();
+      this._tryConsumeInput();
+    }
+
+    _canAcceptSlash() {
+      const p = this.player;
+      if (p.state === 'waddle' || p.state === 'stance') return true;
+      // Sheathing is IMMEDIATELY cancellable so two-sided fast combos feel razor sharp!
+      if (p.state === 'sheathe' && p.stateTimer >= 0.04) return true;
+      // Late slash follow-through is also cancellable into next target
+      if (p.state === 'slash' && p.stateTimer >= 0.085) return true;
+      return false;
+    }
+
+    _tryConsumeInput() {
+      if (!this.bufferedDir || this.mode !== 'playing') return;
+      if (performance.now() - this.bufferedAt > INPUT_BUFFER_MS) {
+        this.bufferedDir = 0;
+        return;
+      }
+      if (!this._canAcceptSlash()) return;
+
+      const dir = this.bufferedDir;
+      this.bufferedDir = 0;
+      this._executeSlashAttempt(dir);
+    }
+
+    _findClosestInRange(dir) {
+      let best = null;
+      let bestDist = Infinity;
+      for (const e of this.enemies) {
+        if (e.state !== 'approach' || e.side !== dir) continue;
+        // Generous edge-based range check matching the floor boundary line!
+        const edgeDist = Math.abs(e.x) - e.radius * 0.55;
+        if (edgeDist <= SLASH_RANGE && Math.abs(e.x) < bestDist) {
+          bestDist = Math.abs(e.x);
+          best = e;
+        }
+      }
+      return best;
+    }
+
+    _findClosestThreatOverall() {
+      let best = null;
+      let bestDist = Infinity;
+      for (const e of this.enemies) {
+        if (e.state !== 'approach') continue;
+        const edgeDist = Math.abs(e.x) - e.radius * 0.55;
+        if (edgeDist <= SLASH_RANGE && Math.abs(e.x) < bestDist) {
+          bestDist = Math.abs(e.x);
+          best = e;
+        }
+      }
+      return best;
+    }
+
+    _executeSlashAttempt(dir) {
+      const p = this.player;
+      p.facing = dir;
+      const target = this._findClosestInRange(dir);
+
+      if (!target) {
+        // WHIFF (空振り): stumble, combo resets to 0, rank drops 1 tier, NO life loss!
+        const prevRank = this.rankIndex;
+        p.state = 'whiff';
+        p.stateTimer = 0;
+        p.targetX = dir * 24;
+        p.scaleX = 1.18;
+        p.scaleY = 0.84;
+        p.tilt = dir * 0.22;
+        this.audio.playWhiff();
+        this._spawnDust(p.x + dir * 20, GROUND_Y, 6);
+        this._spawnPopup(p.x, GROUND_Y - 178, 'おっと！', '#9f8578', 22);
+        this._applyMissPenalty();
+        this._syncHUD(false, prevRank > 0 ? 'rank-down' : null);
+        return;
+      }
+
+      // HIT! (一閃!)
+      if (!this.hintsHidden && this.kills >= 2) {
+        this.hintsHidden = true;
+        this.tapHintsEl.classList.add('hidden');
+      }
+
+      this.combo++;
+      if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+
+      const prevRank = this.rankIndex;
+      let rankAnim = null;
+      if (this.rankIndex < RANKS.length - 1) {
+        this.rankStep++;
+        if (this.rankStep >= 5) {
+          this.rankStep = 0;
+          this.rankIndex++;
+          if (this.rankIndex > this.bestRankIndex) this.bestRankIndex = this.rankIndex;
+          rankAnim = 'rank-up';
+          this.audio.playRankUp(this.rankIndex);
+          this._spawnStamp(`${RANKS[this.rankIndex].name}！`, RANKS[this.rankIndex].color);
+          this._spawnConfettiBurst(0, GROUND_Y - 140, 18 + this.rankIndex * 6, 1.0);
+        }
+      }
+
+      const isMusou = this.combo >= 20;
+      const isSlowmo = this.combo >= 10;
+      const isAfterimage = this.combo >= 5;
+      const tier = isMusou ? 3 : isSlowmo ? 2 : isAfterimage ? 1 : 0;
+
+      // Squash & stretch explosive lunge toward target (anime flash step!)
+      const startX = p.x;
+      const lungeDist = clamp(Math.abs(target.x) * 0.52, 20, 142);
+      p.state = 'slash';
+      p.stateTimer = 0;
+      p.x = dir * lungeDist;
+      p.targetX = dir * Math.max(16, lungeDist * 0.68);
+      p.scaleX = 1.34;
+      p.scaleY = 0.74;
+      p.tilt = dir * 0.16;
+      p.afterimageTick = 0;
+
+      // Spawn afterimage trail at combo 5+!
+      if (isAfterimage) {
+        const count = isMusou ? 5 : isSlowmo ? 4 : 3;
+        for (let i = 0; i < count; i++) {
+          const frac = i / count;
+          this.afterimages.push({
+            x: lerp(startX, p.x, frac),
+            yOffset: 0,
+            facing: dir,
+            state: i === 0 ? 'stance' : 'slash',
+            walkPhase: p.walkPhase,
+            sheatheProg: 1,
+            stanceFlash: 0,
+            sheatheSpark: 0,
+            scaleX: lerp(1.12, 1.28, frac),
+            scaleY: lerp(0.84, 0.78, frac),
+            tilt: dir * 0.12,
+            capeAmount: p.capeAmount,
+            age: (count - i) * 0.025,
+            life: isMusou ? 0.36 : 0.28,
+          });
+        }
+      }
+
+      // Hit target!
+      const isSecondCushion = target.type === 'cushion' && target.hp === 1;
+      const mult = this._getMultiplier();
+      target.hp--;
+
+      this.audio.playSlash(target.type, this.combo, isMusou, isSecondCushion);
+
+      // Dramatic combo-tiered feel: hitstop, shake, slow-mo, camera zoom, Musou blackout!
+      this.hitstop = isMusou ? 0.078 : isSlowmo ? 0.062 : BASE_HITSTOP;
+      if (isAfterimage) {
+        this.shakeMag = Math.max(this.shakeMag, isMusou ? 18 : isSlowmo ? 10 : 5.5);
+      } else {
+        this.shakeMag = Math.max(this.shakeMag, 2.2);
+      }
+      if (isSlowmo) {
+        this.slowmoTimer = isMusou ? 0.26 : 0.2;
+        this.slowmoFactor = isMusou ? 0.22 : 0.3;
+        this.camZoomTarget = isMusou ? 1.18 : 1.1;
+        this.camPanTargetX = dir * (isMusou ? 28 : 16);
+      }
+      if (isMusou) {
+        this.musouDark = 0.86;
+        this._spawnConfettiBurst(target.x, GROUND_Y - 72, 42, 1.45);
+        this._spawnStars(target.x, GROUND_Y - 72, 18, 1.35);
+        if (this.combo === 20 || this.combo % 10 === 0) {
+          this._spawnStamp('無双一閃！', '#ff8b78');
+        }
+      }
+
+      // Spawn the iconic crescent slash arc!
+      this.slashes.push({
+        ox: p.x + dir * 24,
+        oy: GROUND_Y - 62,
+        targetDx: (target.x - (p.x + dir * 24)) * dir,
+        dir,
+        radius: isMusou ? 195 : isSlowmo ? 158 : 132,
+        age: 0,
+        life: isMusou ? 0.36 : 0.25,
+        tier,
+        angleJitter: rand(-0.14, 0.14),
+      });
+
+      // Tiny immediate impact star sparks
+      this._spawnStars(target.x, GROUND_Y - 60, isMusou ? 10 : 5, isMusou ? 1.1 : 0.8);
+
+      if (target.hp > 0) {
+        // Cushion 1st hit: puffy knockback STAYING inside slash range for snappy double-slash!
+        target.x = dir * clamp(Math.max(Math.abs(target.x) + 88, 168), 162, SLASH_RANGE * 0.88);
+        target.stunTimer = 0.26;
+        target.scaleX = 0.72;
+        target.scaleY = 1.32;
+        target.hopY = -22;
+        this._spawnFeathers(target.x, GROUND_Y - 64, 10);
+        const pts = 50 * mult;
+        this.score += pts;
+        this._spawnPopup(target.x, GROUND_Y - 148, `もういっちょう!`, '#e58e26', 20);
+      } else {
+        // Defeated! Hold intact with glowing cut seam for ONE comedic beat, THEN burst!
+        target.state = 'sliced';
+        target.sliceTimer = 0;
+        target.sliceDelay = isMusou ? 0.19 : 0.16;
+        target.scaleX = 1.15;
+        target.scaleY = 0.88;
+        this.kills++;
+        const pts = 100 * mult;
+        this.score += pts;
+        this._spawnPopup(
+          target.x,
+          GROUND_Y - 138,
+          `+${pts}`,
+          isMusou ? '#ff6f59' : isSlowmo ? '#f59f2a' : '#e87866',
+          isMusou ? 32 : 24
+        );
+      }
+
+      this._syncHUD(true, rankAnim);
+    }
+
+    _applyMissPenalty() {
+      this.combo = 0;
+      this.rankStep = 0;
+      if (this.rankIndex > 0) {
+        this.rankIndex--;
+      }
+    }
+
+    _triggerPlayerHurt(culprit) {
+      const p = this.player;
+      p.state = 'hurt';
+      p.stateTimer = 0;
+      p.facing = culprit.side;
+      p.yOffset = -32; // Cute little hop before plopping onto butt!
+      p.scaleX = 1.24;
+      p.scaleY = 0.78;
+      p.tilt = -culprit.side * 0.12;
+      p.x = 0;
+      p.targetX = 0;
+
+      this.lives--;
+      this._loseLifeVisual(this.lives);
+      const prevRank = this.rankIndex;
+      this._applyMissPenalty();
+      this.audio.playHurt();
+      this.shakeMag = Math.max(this.shakeMag, 12);
+      this.slowmoTimer = 0;
+      this.camZoomTarget = 1;
+      this.camPanTargetX = 0;
+      this.musouDark = 0;
+      this.bufferedDir = 0;
+
+      this._spawnDust(0, GROUND_Y, 10);
+      this._spawnStars(0, GROUND_Y - 130, 6, 0.75);
+      this._spawnPopup(0, GROUND_Y - 185, 'ぽてっ！', '#ff7084', 28);
+
+      // Push culprit away and give generous safe breathing room to any other nearby toy
+      culprit.state = 'knocked';
+      culprit.vx = culprit.side * 280;
+      culprit.vy = -340;
+      for (const e of this.enemies) {
+        if (e !== culprit && e.state === 'approach' && Math.abs(e.x) < 330) {
+          e.x = e.side * 330;
+          e.stunTimer = 0.55;
+        }
+      }
+
+      this._syncHUD(false, prevRank > 0 ? 'rank-down' : null);
+
+      if (this.lives <= 0) {
+        this.mode = 'gameover';
+        this.gameOverTimer = 0;
+        this.audio.playGameOver();
+        document.getElementById('res-score').textContent = String(this.score);
+        document.getElementById('res-kills').textContent = String(this.kills);
+        document.getElementById('res-max-combo').textContent = String(this.maxCombo);
+        document.getElementById('res-best-rank').textContent = RANKS[this.bestRankIndex].name;
+        this.retryBtn.disabled = true;
+        setTimeout(() => {
+          if (this.mode === 'gameover') {
+            this.hudEl.classList.remove('visible');
+            this.gameoverEl.classList.add('visible');
+          }
+        }, 720);
+        setTimeout(() => {
+          this.retryBtn.disabled = false;
+        }, 1220);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Spawn Director (Balanced rhythm + intentional dual-side!)
+    // ---------------------------------------------------------
+    _spawnEnemy(type, side, customDist = null, customSpeed = null) {
+      const dist = customDist !== null ? customDist : Math.min(this.halfVisW + 68, 700);
+      // Avoid direct overlap with existing enemy on same side
+      for (const e of this.enemies) {
+        if (e.state === 'approach' && e.side === side && Math.abs(Math.abs(e.x) - dist) < 118) {
+          return false;
+        }
+      }
+
+      const ramp = clamp(this.kills / 36, 0, 1);
+      let speed, radius, hp, color, variant = 0;
+      if (type === 'block') {
+        speed = customSpeed ?? lerp(155, 245, ramp) * rand(0.95, 1.07);
+        radius = 30;
+        hp = 1;
+        color = pick(['#95d5f8', '#9be2c8', '#c9b8ff']);
+      } else if (type === 'plushie') {
+        speed = customSpeed ?? lerp(188, 285, ramp) * rand(0.96, 1.08);
+        radius = 33;
+        hp = 1;
+        color = pick(['#ffb5c8', '#ffd4aa', '#d7bfff']);
+        variant = Math.random() < 0.45 ? 1 : 0; // bear or bunny
+      } else {
+        speed = customSpeed ?? lerp(142, 222, ramp) * rand(0.95, 1.05);
+        radius = 40;
+        hp = 2;
+        color = pick(['#fff0a6', '#ffd2be', '#b8ead9']);
+      }
+
+      this.enemies.push({
+        type,
+        side,
+        x: side * dist,
+        speed,
+        radius,
+        hp,
+        maxHp: hp,
+        color,
+        variant,
+        state: 'approach', // approach | sliced | knocked
+        sliceTimer: 0,
+        sliceDelay: 0.16,
+        stunTimer: 0,
+        animPhase: rand(0, Math.PI * 2),
+        hopY: 0,
+        scaleX: 1,
+        scaleY: 1,
+        wobble: 0,
+        inRange: false,
+        priority: false,
+        vx: 0,
+        vy: 0,
+      });
+      return true;
+    }
+
+    _updateSpawner(dt) {
+      if (this.player.state === 'hurt') return;
+      this.spawnTimer -= dt;
+      if (this.spawnTimer > 0) return;
+
+      const ramp = clamp(this.kills / 38, 0, 1);
+      const activeCount = this.enemies.filter((e) => e.state === 'approach').length;
+      if (activeCount >= 5) {
+        this.spawnTimer = 0.45;
+        return;
+      }
+
+      this.waveCount++;
+
+      // Early onboarding teaches all 3 enemy types gently!
+      if (this.waveCount === 1) {
+        this._spawnEnemy('block', -1, Math.min(this.halfVisW + 55, 650), 156);
+        this.spawnTimer = 1.65;
+        return;
+      }
+      if (this.waveCount === 2) {
+        this._spawnEnemy('plushie', 1, Math.min(this.halfVisW + 55, 660), 185);
+        this.spawnTimer = 1.5;
+        return;
+      }
+      if (this.waveCount === 3) {
+        this._spawnEnemy('cushion', -1, Math.min(this.halfVisW + 55, 660), 146);
+        this.spawnTimer = 1.9;
+        return;
+      }
+
+      // Pick side (gentle mix so both sides feel active)
+      const side = Math.random() < 0.7 ? -this.lastSpawnSide : this.lastSpawnSide;
+      this.lastSpawnSide = side;
+
+      // Pick toy type
+      const roll = Math.random();
+      const type = roll < 0.42 ? 'block' : roll < 0.78 ? 'plushie' : 'cushion';
+
+      // Intentional staggered dual-side pincer waves!
+      const dualChance = lerp(0.18, 0.56, ramp);
+      if (Math.random() < dualChance && activeCount <= 2) {
+        const type2 = Math.random() < 0.55 ? 'block' : 'plushie';
+        this._spawnEnemy(type, side);
+        // Slightly farther on opposite side so closer one clearly comes first!
+        this._spawnEnemy(type2, -side, Math.min(this.halfVisW + 170, 810));
+        this.spawnTimer = lerp(1.55, 0.92, ramp);
+      } else {
+        this._spawnEnemy(type, side);
+        this.spawnTimer = lerp(1.22, 0.56, ramp) * (type === 'cushion' ? 1.15 : 1.0);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Particle & Popup Spawners
+    // ---------------------------------------------------------
+    _spawnConfettiBurst(x, y, count, power = 1) {
+      for (let i = 0; i < count; i++) {
+        const ang = rand(-Math.PI, 0) + rand(-0.4, 0.4);
+        const spd = rand(180, 480) * power;
+        this.particles.push({
+          kind: 'confetti',
+          x: x + rand(-24, 24),
+          y: y + rand(-24, 16),
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - rand(60, 140),
+          w: rand(9, 16),
+          h: rand(5, 9),
+          color: pick(PASTEL_CONFETTI),
+          rot: rand(0, Math.PI * 2),
+          vrot: rand(-10, 10),
+          age: 0,
+          life: rand(0.75, 1.35),
+          gravity: 480,
+          sway: rand(0, 6),
+        });
+      }
+    }
+
+    _spawnStars(x, y, count, power = 1) {
+      for (let i = 0; i < count; i++) {
+        const ang = rand(0, Math.PI * 2);
+        const spd = rand(130, 360) * power;
+        this.particles.push({
+          kind: 'star',
+          x: x + rand(-14, 14),
+          y: y + rand(-14, 14),
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 90,
+          size: rand(9, 18) * power,
+          color: pick(['#ffe67a', '#fff5b8', '#ffaac4', '#9be8ff', '#a8f0da']),
+          rot: rand(0, Math.PI),
+          vrot: rand(-7, 7),
+          age: 0,
+          life: rand(0.45, 0.9),
+          gravity: 340,
+        });
+      }
+    }
+
+    _spawnFeathers(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        const ang = rand(-Math.PI * 0.95, -0.05);
+        const spd = rand(70, 220);
+        this.particles.push({
+          kind: 'puff',
+          x: x + rand(-22, 22),
+          y: y + rand(-18, 12),
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          size: rand(9, 16),
+          color: '#fffbf5',
+          rot: 0,
+          vrot: 0,
+          age: 0,
+          life: rand(0.45, 0.85),
+          gravity: 110,
+        });
+      }
+    }
+
+    _spawnDust(x, y, count) {
+      for (let i = 0; i < count; i++) {
+        this.particles.push({
+          kind: 'puff',
+          x: x + rand(-18, 18),
+          y: y - rand(2, 10),
+          vx: rand(-90, 90),
+          vy: rand(-85, -20),
+          size: rand(8, 15),
+          color: '#f2dec8',
+          rot: 0, vrot: 0,
+          age: 0,
+          life: rand(0.32, 0.56),
+          gravity: 80,
+        });
+      }
+    }
+
+    _spawnPopup(x, y, text, color, size = 24) {
+      this.popups.push({
+        x: x + rand(-10, 10),
+        y,
+        vy: -72,
+        text,
+        color,
+        size,
+        age: 0,
+        life: 0.72,
+      });
+    }
+
+    _spawnStamp(text, color) {
+      this.stamp = { text, color, age: 0, life: 0.95 };
+    }
+
+    // ---------------------------------------------------------
+    // Simulation Update Loop
+    // ---------------------------------------------------------
+    _loop(now) {
+      const rawDt = Math.min((now - this.lastFrame) / 1000, 0.05);
+      this.lastFrame = now;
+      this.time += rawDt;
+
+      this._update(rawDt);
+      this._render();
+      requestAnimationFrame(this._loop);
+    }
+
+    _update(rawDt) {
+      if (this.mode === 'gameover') {
+        this.gameOverTimer += rawDt;
+      }
+
+      // Fade transient camera & screen FX on REAL time (hold Musou blackout blazing during hitstop!)
+      this.shakeMag = Math.max(0, this.shakeMag - rawDt * 42);
+      if (this.hitstop <= 0) {
+        this.musouDark = Math.max(0, this.musouDark - rawDt * 2.45);
+      }
+      this.camZoom = lerp(this.camZoom, this.camZoomTarget, clamp(rawDt * 12, 0, 1));
+      this.camPanX = lerp(this.camPanX, this.camPanTargetX, clamp(rawDt * 12, 0, 1));
+
+      if (this.slowmoTimer > 0) {
+        this.slowmoTimer -= rawDt;
+        if (this.slowmoTimer <= 0) {
+          this.slowmoFactor = 1;
+          this.camZoomTarget = 1;
+          this.camPanTargetX = 0;
+        }
+      }
+
+      // Hitstop freezes world motion briefly while keeping slash arc crisp!
+      if (this.hitstop > 0) {
+        this.hitstop -= rawDt;
+        return;
+      }
+
+      const dt = rawDt * this.slowmoFactor;
+
+      // Update tap flashes & stamp & popups
+      for (let i = this.tapFlashes.length - 1; i >= 0; i--) {
+        this.tapFlashes[i].age += rawDt;
+        if (this.tapFlashes[i].age >= this.tapFlashes[i].life) this.tapFlashes.splice(i, 1);
+      }
+      if (this.stamp) {
+        this.stamp.age += rawDt;
+        if (this.stamp.age >= this.stamp.life) this.stamp = null;
+      }
+
+      // Title screen: peaceful looping waddle in the sunny nursery!
+      if (this.mode === 'title') {
+        this.player.state = 'waddle';
+        this.player.facing = 1;
+        this.player.walkPhase += dt * 7.2;
+        this.scrollSpeed = lerp(this.scrollSpeed, 96, dt * 4);
+        this.scrollX += this.scrollSpeed * dt;
+        this.player.tilt = Math.sin(this.player.walkPhase) * 0.085;
+        this.player.yOffset = -Math.abs(Math.sin(this.player.walkPhase)) * 7;
+        this.player.scaleX = 1 + Math.sin(this.player.walkPhase * 2) * 0.035;
+        this.player.scaleY = 1 - Math.sin(this.player.walkPhase * 2) * 0.035;
+        this.player.capeAmount = lerp(this.player.capeAmount, 0, dt * 4);
+        return;
+      }
+
+      // Check buffered input (instant cancel from sheathing!)
+      if (this.mode === 'playing') {
+        this._tryConsumeInput();
+      }
+
+      // Update range flags & closest priority enemy
+      let closestThreat = null;
+      let closestDist = Infinity;
+      for (const e of this.enemies) {
+        if (e.state !== 'approach') {
+          e.inRange = false;
+          e.priority = false;
+          continue;
+        }
+        const edgeDist = Math.abs(e.x) - e.radius * 0.55;
+        e.inRange = edgeDist <= SLASH_RANGE;
+        e.priority = false;
+        if (e.inRange && Math.abs(e.x) < closestDist) {
+          closestDist = Math.abs(e.x);
+          closestThreat = e;
+        }
+      }
+      if (closestThreat) closestThreat.priority = true;
+
+      // Ambient sparse zen music box ONLY when calm (hushes instantly on stance!)
+      const isCalm = this.mode === 'playing' && this.player.state === 'waddle' && !closestThreat;
+      this.audio.tickCalmAmbient(rawDt, isCalm);
+
+      // Update player state machine (静 -> 構え -> 一閃 -> 納刀)
+      this._updatePlayer(dt, rawDt, closestThreat);
+
+      // Spawn director
+      if (this.mode === 'playing') {
+        this._updateSpawner(dt);
+      }
+
+      // Update enemies
+      for (let i = this.enemies.length - 1; i >= 0; i--) {
+        const e = this.enemies[i];
+        // Elastic squash/stretch rebound
+        e.scaleX = lerp(e.scaleX, 1, clamp(dt * 12, 0, 1));
+        e.scaleY = lerp(e.scaleY, 1, clamp(dt * 12, 0, 1));
+
+        if (e.state === 'approach') {
+          e.animPhase += dt * (e.type === 'plushie' ? 10.5 : 7.5);
+          if (e.stunTimer > 0) {
+            e.stunTimer -= dt;
+            e.hopY = lerp(e.hopY, 0, clamp(dt * 10, 0, 1));
+          } else {
+            // Move gently toward center toddler
+            e.x -= e.side * e.speed * dt;
+            if (e.type === 'plushie') {
+              e.hopY = -Math.abs(Math.sin(e.animPhase)) * 16;
+              e.wobble = Math.sin(e.animPhase * 0.5) * 0.08;
+            } else if (e.type === 'block') {
+              e.hopY = -Math.abs(Math.sin(e.animPhase)) * 5;
+              e.wobble = Math.sin(e.animPhase) * 0.06;
+            } else {
+              e.hopY = -Math.abs(Math.sin(e.animPhase * 0.8)) * 7;
+              e.wobble = Math.sin(e.animPhase * 0.8) * 0.09;
+            }
+          }
+
+          // Check collision with toddler!
+          if (this.mode === 'playing' && this.player.state !== 'hurt' && Math.abs(e.x) <= HIT_COLLIDE_DIST) {
+            this._triggerPlayerHurt(e);
+          }
+        } else if (e.state === 'sliced') {
+          // One beat delay, THEN poof into pastel stars & confetti!
+          e.sliceTimer += rawDt; // keep rhythmic beat crisp even in slow-mo
+          if (e.sliceTimer >= e.sliceDelay) {
+            const isBig = e.type === 'cushion' || this.combo >= 15;
+            this.audio.playBurst(isBig);
+            this._spawnConfettiBurst(e.x, GROUND_Y - 56, isBig ? 24 : 14, isBig ? 1.15 : 0.92);
+            this._spawnStars(e.x, GROUND_Y - 56, isBig ? 9 : 6, isBig ? 1.1 : 0.9);
+            if (e.type === 'plushie' || e.type === 'cushion') {
+              this._spawnFeathers(e.x, GROUND_Y - 56, e.type === 'cushion' ? 14 : 9);
+            }
+            this.enemies.splice(i, 1);
+          }
+        } else if (e.state === 'knocked') {
+          e.x += e.vx * dt;
+          e.y = (e.y || 0) + e.vy * dt;
+          e.hopY = Math.min(0, e.y);
+          e.vy += 900 * dt;
+          e.wobble += e.side * 10 * dt;
+          if (Math.abs(e.x) > this.halfVisW + 220) {
+            this.enemies.splice(i, 1);
+          }
+        }
+      }
+
+      // Update slash arcs
+      for (let i = this.slashes.length - 1; i >= 0; i--) {
+        this.slashes[i].age += rawDt;
+        if (this.slashes[i].age >= this.slashes[i].life) this.slashes.splice(i, 1);
+      }
+
+      // Update afterimages
+      for (let i = this.afterimages.length - 1; i >= 0; i--) {
+        this.afterimages[i].age += rawDt;
+        if (this.afterimages[i].age >= this.afterimages[i].life) this.afterimages.splice(i, 1);
+      }
+
+      // Update particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const pt = this.particles[i];
+        pt.age += dt;
+        if (pt.age >= pt.life) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        pt.vy += pt.gravity * dt;
+        if (pt.kind === 'confetti') {
+          pt.vx += Math.sin(pt.age * 11 + pt.sway) * 90 * dt;
+          pt.vx *= 1 - 0.65 * dt;
+        }
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.rot += pt.vrot * dt;
+        if (pt.y > GROUND_Y + 28) {
+          pt.y = GROUND_Y + 28;
+          pt.vy *= -0.18;
+          pt.vx *= 0.72;
+        }
+      }
+
+      // Update popups
+      for (let i = this.popups.length - 1; i >= 0; i--) {
+        const pp = this.popups[i];
+        pp.age += rawDt;
+        pp.y += pp.vy * rawDt;
+        pp.vy *= 0.94;
+        if (pp.age >= pp.life) this.popups.splice(i, 1);
+      }
+    }
+
+    _updatePlayer(dt, rawDt, closestThreat) {
+      const p = this.player;
+      p.stateTimer += p.state === 'slash' || p.state === 'sheathe' ? rawDt : dt;
+      p.stanceFlash = Math.max(0, p.stanceFlash - rawDt * 3.8);
+      p.sheatheSpark = Math.max(0, p.sheatheSpark - rawDt * 3.2);
+
+      // Bib billowing cape scales smoothly up at combo 10+!
+      const wantCape = this.combo >= 20 ? 1.0 : this.combo >= 10 ? 0.65 + (this.combo - 10) * 0.03 : 0;
+      p.capeAmount = lerp(p.capeAmount, wantCape, clamp(rawDt * 7, 0, 1));
+
+      // Elastic squash & stretch recovery
+      p.scaleX = lerp(p.scaleX, 1, clamp(rawDt * 11, 0, 1));
+      p.scaleY = lerp(p.scaleY, 1, clamp(rawDt * 11, 0, 1));
+      p.x = lerp(p.x, p.targetX, clamp(rawDt * 14, 0, 1));
+
+      if (p.state === 'waddle') {
+        p.facing = 1;
+        p.targetX = 0;
+        p.walkPhase += dt * 8.4;
+        const stepHalf = Math.floor(p.walkPhase / Math.PI);
+        if (stepHalf !== p.lastStepHalf) {
+          p.lastStepHalf = stepHalf;
+          if (this.mode === 'playing') this.audio.playStep();
+        }
+        this.scrollSpeed = lerp(this.scrollSpeed, 118, dt * 6);
+        this.scrollX += this.scrollSpeed * dt;
+        p.tilt = Math.sin(p.walkPhase) * 0.095;
+        p.yOffset = -Math.abs(Math.sin(p.walkPhase)) * 7.5;
+
+        // Auto transition into 構え (STANCE) when enemy enters range!
+        if (closestThreat && this.mode === 'playing') {
+          p.state = 'stance';
+          p.stateTimer = 0;
+          p.facing = closestThreat.side;
+          p.lastStanceDir = closestThreat.side;
+          p.scaleX = 1.16;
+          p.scaleY = 0.84;
+          p.tilt = closestThreat.side * 0.08;
+          p.stanceFlash = 1.0;
+          this.audio.playStance();
+        }
+      } else if (p.state === 'stance') {
+        // Complete samurai stillness! Background glides sharply to stop!
+        this.scrollSpeed = lerp(this.scrollSpeed, 0, clamp(rawDt * 16, 0, 1));
+        this.scrollX += this.scrollSpeed * dt;
+        p.yOffset = lerp(p.yOffset, 2, clamp(rawDt * 14, 0, 1));
+        p.tilt = lerp(p.tilt, p.facing * 0.07, clamp(rawDt * 12, 0, 1));
+
+        if (!closestThreat) {
+          p.state = 'waddle';
+          p.stateTimer = 0;
+          p.lastStanceDir = 0;
+        } else if (closestThreat.side !== p.facing) {
+          // Turn alertly toward closer threat!
+          p.facing = closestThreat.side;
+          p.scaleX = 1.12;
+          p.scaleY = 0.88;
+          p.stanceFlash = 0.9;
+          this.audio.playStance();
+        }
+      } else if (p.state === 'slash') {
+        this.scrollSpeed = lerp(this.scrollSpeed, 0, clamp(rawDt * 20, 0, 1));
+        p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 14, 0, 1));
+        if (p.stateTimer >= 0.145) {
+          // Transition smoothly into 納刀 (sheathing) right back at center!
+          p.state = 'sheathe';
+          p.stateTimer = 0;
+          p.targetX = 0;
+          p.sheatheProg = 0;
+          p.sheathedClicked = false;
+          p.scaleX = 0.92;
+          p.scaleY = 1.08;
+          p.tilt = 0;
+        }
+      } else if (p.state === 'sheathe') {
+        this.scrollSpeed = lerp(this.scrollSpeed, 0, clamp(rawDt * 16, 0, 1));
+        p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 14, 0, 1));
+        p.sheatheProg = clamp(p.stateTimer / 0.17, 0, 1);
+
+        // Crisp "カチッ!" lock sound right when blade seats home!
+        if (p.sheatheProg >= 0.82 && !p.sheathedClicked) {
+          p.sheathedClicked = true;
+          p.sheatheSpark = 1.0;
+          this.audio.playSheathe();
+        }
+        if (p.stateTimer >= 0.31) {
+          if (closestThreat && this.mode === 'playing') {
+            p.state = 'stance';
+            p.stateTimer = 0;
+            p.facing = closestThreat.side;
+            p.scaleX = 1.12;
+            p.scaleY = 0.88;
+            p.stanceFlash = 0.85;
+          } else {
+            // Return serenely to waddling right!
+            p.state = 'waddle';
+            p.stateTimer = 0;
+            p.facing = 1;
+          }
+        }
+      } else if (p.state === 'whiff') {
+        this.scrollSpeed = lerp(this.scrollSpeed, 0, clamp(rawDt * 14, 0, 1));
+        p.tilt = p.facing * (0.28 + Math.sin(p.stateTimer * 32) * 0.14);
+        p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 12, 0, 1));
+        if (p.stateTimer >= 0.28) {
+          p.targetX = 0;
+          p.tilt = 0;
+          p.state = closestThreat ? 'stance' : 'waddle';
+          p.stateTimer = 0;
+          if (closestThreat) p.facing = closestThreat.side;
+          else p.facing = 1;
+        }
+      } else if (p.state === 'hurt') {
+        this.scrollSpeed = lerp(this.scrollSpeed, 0, clamp(rawDt * 18, 0, 1));
+        // Hop up briefly then plop down firmly on butt!
+        if (p.stateTimer < 0.14) {
+          p.yOffset = lerp(p.yOffset, -28, clamp(rawDt * 18, 0, 1));
+        } else {
+          const wasAir = p.yOffset < -2;
+          p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 22, 0, 1));
+          if (wasAir && p.yOffset >= -2) {
+            p.scaleX = 1.3;
+            p.scaleY = 0.72;
+          }
+        }
+        // Quick recovery if still alive! Stay tearful on butt during Game Over!
+        if (this.mode === 'playing' && p.stateTimer >= 0.74) {
+          p.state = 'waddle';
+          p.stateTimer = 0;
+          p.yOffset = 0;
+          p.scaleX = 0.86;
+          p.scaleY = 1.18;
+          p.tilt = 0;
+          p.facing = 1;
+          this._spawnDust(0, GROUND_Y, 5);
+        }
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Render Pipeline
+    // ---------------------------------------------------------
+    _render() {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      // Camera shake offset
+      const sx = (Math.random() - 0.5) * this.shakeMag * 2;
+      const sy = (Math.random() - 0.5) * this.shakeMag * 1.4;
+
+      // Center world camera around (0, GROUND_Y - 120) for crisp zoom punches!
+      const pivotY = GROUND_Y - 110;
+      ctx.translate(this.cssW * 0.5 + sx, this.cssH * 0.5 + sy);
+      ctx.scale(this.viewScale * this.camZoom, this.viewScale * this.camZoom);
+      ctx.translate(-this.camPanX, -(LOGICAL_H * 0.5));
+
+      // Range glow values for floor markers
+      let leftGlow = 0, rightGlow = 0;
+      for (const e of this.enemies) {
+        if (e.state === 'approach' && e.inRange) {
+          if (e.side < 0) leftGlow = Math.max(leftGlow, e.priority ? 1.0 : 0.55);
+          else rightGlow = Math.max(rightGlow, e.priority ? 1.0 : 0.55);
+        }
+      }
+
+      // 1) Pastel nursery background + Musou dramatic wash
+      drawNurseryBackground(
+        ctx,
+        this.halfVisW + 140,
+        this.topVisY - 120,
+        this.botVisY + 120,
+        this.scrollX,
+        this.time,
+        this.musouDark,
+        { left: leftGlow, right: rightGlow }
+      );
+
+      // 2) Subtle anime speed lines during combo 10+ slashes!
+      if (this.musouDark > 0.08 || (this.combo >= 10 && this.player.state === 'slash')) {
+        const slAlpha = Math.max(this.musouDark * 0.35, this.player.state === 'slash' ? 0.25 : 0);
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 255, 255, ${slAlpha})`;
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 14; i++) {
+          const ly = this.topVisY + ((i * 63 + this.time * 420) % (this.botVisY - this.topVisY));
+          const lx = -this.halfVisW - 40 + ((i * 173 + this.time * 1800) % (this.halfVisW * 2));
+          ctx.beginPath();
+          ctx.moveTo(lx, ly);
+          ctx.lineTo(lx + 150, ly - 10);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3) Afterimages (combo 5+!)
+      for (const g of this.afterimages) {
+        const ga = (1 - g.age / g.life) * 0.48;
+        drawToddler(ctx, g, this.time, true, ga);
+      }
+
+      // 4) Enemies behind/around center
+      for (const e of this.enemies) {
+        drawEnemy(ctx, e, this.time);
+      }
+
+      // 5) Toddler hero!
+      drawToddler(ctx, this.player, this.time, false, 1);
+
+      // 6) Slash arcs (drawn over Musou darkness so slash blazes brightly!)
+      for (const s of this.slashes) {
+        drawSlashArc(ctx, s, this.halfVisW);
+      }
+
+      // 7) Confetti, stars, feathers & dust particles
+      for (const pt of this.particles) {
+        const alpha = clamp(1 - Math.pow(pt.age / pt.life, 2), 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot);
+        if (pt.kind === 'confetti') {
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(-pt.w * 0.5, -pt.h * 0.5, pt.w, pt.h);
+        } else if (pt.kind === 'star') {
+          ctx.fillStyle = pt.color;
+          drawStar(ctx, 0, 0, pt.size, pt.size * 0.45, 5, 0);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(93,69,62,0.22)';
+          ctx.lineWidth = 1.4;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(0, 0, pt.size * (0.7 + 0.45 * (pt.age / pt.life)), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 8) Score / reaction popups
+      for (const pp of this.popups) {
+        const t = pp.age / pp.life;
+        const alpha = clamp(1 - Math.pow(t, 1.8), 0, 1);
+        const popScale = t < 0.16 ? easeOutBack(t / 0.16) : 1;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(pp.x, pp.y);
+        ctx.scale(popScale, popScale);
+        ctx.font = `900 ${pp.size}px "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 6;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(pp.text, 0, 0);
+        ctx.fillStyle = pp.color;
+        ctx.fillText(pp.text, 0, 0);
+        ctx.restore();
+      }
+
+      // 9) Stylish rank-up / Musou stamp banner!
+      if (this.stamp) {
+        const t = this.stamp.age / this.stamp.life;
+        const scale = t < 0.15 ? lerp(2.1, 1, easeOutCubic(t / 0.15)) : 1 + (t - 0.15) * 0.08;
+        const alpha = t > 0.72 ? clamp((1 - t) / 0.28, 0, 1) : 1;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(0, 212);
+        ctx.scale(scale, scale);
+        ctx.rotate(-0.04);
+        ctx.font = `900 54px "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Yu Gothic UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 11;
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeText(this.stamp.text, 0, 0);
+        ctx.fillStyle = this.stamp.color;
+        ctx.fillText(this.stamp.text, 0, 0);
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // 10) Subtle edge flash feedback on left/right tap in screen space
+      for (const f of this.tapFlashes) {
+        const a = (1 - f.age / f.life) * 0.13;
+        const gx = f.side < 0 ? 0 : this.cssW * 0.5;
+        const grad = f.side < 0
+          ? ctx.createLinearGradient(0, 0, this.cssW * 0.26, 0)
+          : ctx.createLinearGradient(this.cssW, 0, this.cssW * 0.74, 0);
+        grad.addColorStop(0, `rgba(255, 224, 150, ${a})`);
+        grad.addColorStop(1, 'rgba(255, 224, 150, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(gx, 0, this.cssW * 0.5, this.cssH);
+      }
+    }
+  }
+
+  // Boot game!
+  window.addEventListener('DOMContentLoaded', () => {
+    window.__yochiyochi = new Game();
+  });
+})();
+</script>
+</body>
+</html>
