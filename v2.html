@@ -1093,8 +1093,8 @@
   ];
 
   // Subtle non-verbal visual rule (NOT explained in text!):
-  // - Warm/Sky/Mint toys = 表拍 (on-beat .0) / Cushion = 表→裏 (or 表→表 in rank 0)
-  // - Lavender-Violet toys = 裏拍 (offbeat .5) / Cushion = 裏→表!
+  // - Warm/Sky/Mint toys = 表拍 (on-beat .0) / Cushion = 表→裏 (8th-note トントン from Rank 0!)
+  // - Lavender-Violet toys = 裏拍 (offbeat .5) / Cushion = 裏→表 (8th-note トントン!)
   const COLOR_ONBEAT = {
     block:   ['#95d5f8', '#9be2c8'],
     plushie: ['#ffb5c8', '#ffd4aa'],
@@ -2823,6 +2823,7 @@
       this.nextStep64 = 0;
       this.lastWholeBeat = -1;
       this.beatPulse = 0;
+      this.countInStartBeat = 0;
       this.countInEndBeat = -1;
       this.lastCountBeat = -1;
       this.wavePopTimer = 0;
@@ -2925,7 +2926,7 @@
     }
 
     _pumpAudioClock() {
-      if (this.mode !== 'playing' && this.mode !== 'title') return;
+      if (this.mode !== 'playing' && this.mode !== 'title' && this.mode !== 'finisher') return;
 
       // Seamless handoff once AudioContext transitions suspended -> running
       const isAud = this._isAudioClock();
@@ -2954,21 +2955,26 @@
         if (stepTime > now + LOOKAHEAD) break;
 
         // Discrete BPM switch EXACTLY on the next quarter-note kick (ZERO mid-beat slur!)
-        if (this.pendingBpm !== null && this.nextStep64 % 4 === 0) {
+        if (this.pendingBpm !== null && this.nextStep64 % 4 === 0 && (!this.finisher || stepBeat >= this.finisher.endBeat)) {
           this.beatAnchorBeat = stepBeat;
           this.beatAnchorTime = stepTime;
           this.currentBpm = this.pendingBpm;
           this.pendingBpm = null;
         }
 
+        const inFinisherBreak = this.finisher && stepBeat < this.finisher.endBeat;
         if (this.clockIsAudio && stepTime >= now - 0.04) {
           const when = Math.max(now, stepTime);
-          const rankForAudio = this.mode === 'title' ? 0 : this.rankIndex;
-          this.audio.playStepAt(this.nextStep64 % 64, when, rankForAudio, this.currentBpm, this.mode === 'title');
+          // Skip BGM steps during the finisher break while keeping the underlying tempo clock unbroken!
+          // Playback resumes sample-accurately on exact Beat 1 (stepBeat === finisher.endBeat).
+          if (!inFinisherBreak) {
+            const rankForAudio = this.mode === 'title' ? 0 : this.rankIndex;
+            this.audio.playStepAt(this.nextStep64 % 64, when, rankForAudio, this.currentBpm, this.mode === 'title');
+          }
 
-          if (this.mode === 'playing' && this.nextStep64 % 4 === 0 && this.countInEndBeat > 0) {
+          if ((this.mode === 'playing' || this.mode === 'finisher') && this.nextStep64 % 4 === 0 && this.countInEndBeat > 0) {
             const wb = this.nextStep64 / 4;
-            if (wb < this.countInEndBeat) {
+            if (wb >= this.countInStartBeat && wb < this.countInEndBeat) {
               this.audio.playCountTickAt(when, wb === Math.round(this.countInEndBeat) - 1);
             }
           }
@@ -3017,6 +3023,7 @@
 
       this._resetClock(0, RANKS[0].bpm);
       this.beatPulse = 0;
+      this.countInStartBeat = 0;
       this.countInEndBeat = 4.0; // Crisp 4-beat count-in right into Bar 2 Beat 1!
       this.lastCountBeat = -1;
       this.wavePopTimer = 0; this.lastHitTime = 0;
@@ -3152,10 +3159,9 @@
         }
 
         // Secret color-to-beat rule (ZERO text explanation!):
-        //   よちよち (r=0): ALWAYS 表拍 (warm/sky/mint)!
+        //   よちよち (r=0): ALWAYS 表拍 start (warm/sky/mint)!
         //   たっち+  (r>=1): Warm/Sky/Mint = 表拍 (.0), Lavender-Violet = 裏拍 (.5)!
-        //   Cushion r=0: 表→表 (gap 1.0)
-        //   Cushion r>=1: Warm = 表→裏 (k.0 -> k.5) / Lavender = 裏→表 (k.5 -> k+1.0)!
+        //   Cushion ALL ranks: always 8th-note トントン! (Warm = 表→裏 k.0->k.5 / Lavender = 裏→表 k.5->k+1.0)
         let isOffbeat = r >= 1 && Math.random() < offbeatChance;
         if (this.waveNumber === 1) isOffbeat = false;
 
@@ -3164,7 +3170,7 @@
           if (r === 0) {
             isOffbeat = false;
             hitBeat = beat;
-            secondGap = 1.0;
+            secondGap = 0.5;
           } else if (isOffbeat) {
             hitBeat = beat + 0.5;
             secondGap = 0.5;
@@ -3441,7 +3447,7 @@
 
       const mult = this._getMultiplier();
       if (target.hp > 1) {
-        // Cushion 1st hit: snaps cleanly to exact 2nd hit beat (表→表 / 表→裏 / 裏→表)!
+        // Cushion 1st hit: snaps cleanly to exact 2nd 8th-note beat (表→裏 / 裏→表)!
         target.hp--;
         target.hitBeat += (target.secondGap ?? 0.5);
         target.scaleX = 0.72; target.scaleY = 1.32;
@@ -3496,7 +3502,8 @@
     _startFinisher(isMega) {
       this.mode = 'finisher';
       document.body.className = 'mode-finisher';
-      this.audio.setDuck(0.14); // Drop chiptune suddenly so SFX slams!!
+      // Keep bgmBus at full gain so Beat-1 return kick hits hard; BGM steps during the break are skipped in _pumpAudioClock()!
+      this.audio.setDuck(1.0);
       this.hitstop = 0;
       this.popups = []; // Clear GOOD/JUST popups so toddler silhouette & brush word stay clean!
 
@@ -3519,12 +3526,30 @@
       persistSave(this.save);
       this._refreshMetaUI();
 
+      // Lock the ENTIRE finisher break to the continuous bar/beat grid (NO arbitrary seconds drift!)
+      // Always ends on exact next 4-beat bar downbeat (endBeat % 4 === 0, 3..6 beats long -> 1.08s..2.17s at 166 BPM),
+      // with SLAM & GIFT POP quantized to whole beats inside the silent break!
+      const startBeat = Math.round(this.songBeat);
+      const endBeat = Math.ceil((startBeat + 3.0) / 4) * 4;
+      const totalBeats = endBeat - startBeat;
+      const slamBeat = Math.min(endBeat - 2.0, startBeat + 2.0);
+      const burstBeat = endBeat - 1.0;
+
+      // Pre-arm lookahead count-in starting squarely on endBeat (exact Beat 1!)
+      this.countInStartBeat = endBeat;
+      this.countInEndBeat = endBeat + 4.0;
+      this.lastCountBeat = -1;
+
       this.finisher = {
         isMega,
         age: 0,
-        dur: isMega ? 1.32 : 0.78,
-        flashPhaseEnd: isMega ? 0.48 : 0.24,
-        burstAt: isMega ? 0.92 : 0.52,
+        startBeat,
+        slamBeat,
+        burstBeat,
+        endBeat,
+        totalBeats,
+        flashPhaseEnd: 0,
+        burstAt: 0,
         flashTick: 0,
         slammed: false,
         bursted: false,
@@ -3549,8 +3574,8 @@
       f.age += dt;
       this.flashWhite = Math.max(0, this.flashWhite - dt * 4.5);
 
-      // Phase 1: Rapid criss-crossing Shun Goku Satsu light streaks + silhouette teleports!
-      if (f.age < f.flashPhaseEnd) {
+      // Phase 1: Rapid criss-crossing Shun Goku Satsu light streaks + silhouette teleports (until slamBeat!)
+      if (this.songBeat < f.slamBeat) {
         f.flashTick -= dt;
         if (f.flashTick <= 0) {
           f.flashTick = f.isMega ? 0.058 : 0.068;
@@ -3580,9 +3605,10 @@
           this.shakeMag = Math.max(this.shakeMag, f.isMega ? 11 : 6);
         }
       }
-      // Phase 2: Iconic BACK-TO-CAMERA pose (diaper butt!) + HUGE brush word slam!
+      // Phase 2: Iconic BACK-TO-CAMERA pose (diaper butt!) + HUGE brush word slam ON exact slamBeat!
       else if (!f.slammed) {
         f.slammed = true;
+        f.flashPhaseEnd = f.age;
         this.player.state = 'back';
         this.player.x = 0; this.player.targetX = 0;
         this.player.scaleX = 1.08; this.player.scaleY = 0.94;
@@ -3592,15 +3618,18 @@
         this.flashWhite = 0.55;
       }
 
-      // Phase 3: ALL wrapped toys simultaneously POP into bow-tied GIFT BOXES & tidy blocks!
-      if (f.age >= f.burstAt && !f.bursted) {
+      // Phase 3: ALL wrapped toys simultaneously POP into bow-tied GIFT BOXES ON exact burstBeat!
+      if (this.songBeat >= f.burstBeat && !f.bursted) {
         f.bursted = true;
+        f.burstAt = f.age;
         this.finishDark = Math.min(this.finishDark, 0.28);
         this._popWrappedIntoGifts(f.isMega);
       }
 
-      // Phase 4: SNAP BACK cleanly to bar downbeat (beat 0) with a 4-beat count-in!!
-      if (f.age >= f.dur) {
+      // Phase 4: SEAMLESS continuous-tempo resume ON exact next bar Beat 1 (endBeat % 4 === 0)!
+      // NO _resetClock() here — the exact unbroken tempo grid flows straight into READY / 3 / 2 / 1 / GO!!
+      if (this.songBeat >= f.endBeat) {
+        const resumeBeat = f.endBeat;
         this.finisher = null;
         this.mode = 'playing';
         document.body.className = 'mode-playing';
@@ -3612,11 +3641,8 @@
         this.player.facing = 1;
         this.player.x = 0;
         this.player.targetX = 0;
-        // Exact musical bar-1 downbeat reset so melody, kick, rings, and next wave lock sample-accurately!
-        this._resetClock(0, RANKS[this.rankIndex].bpm);
-        this.countInEndBeat = 4.0;
-        this.lastCountBeat = -1;
-        this._spawnWave(4.0);
+        this.lastWholeBeat = Math.floor(resumeBeat) - 1;
+        this._spawnWave(resumeBeat + 4.0);
       }
     }
 
@@ -3917,7 +3943,7 @@
       this._pumpAudioClock();
       const dBeat = Math.max(0, this.songBeat - prevBeat);
 
-      if (this.mode === 'playing' || this.mode === 'title') {
+      if (this.mode === 'playing' || this.mode === 'title' || this.mode === 'finisher') {
         const wholeBeat = Math.floor(this.songBeat);
         if (wholeBeat !== this.lastWholeBeat) {
           this.lastWholeBeat = wholeBeat;
@@ -3925,11 +3951,12 @@
           if (this.mode === 'playing') {
             this.rankCard.classList.add('beat-bump');
             setTimeout(() => this.rankCard.classList.remove('beat-bump'), 95);
-            // Visual count-in synced to hardware-scheduled woodblock ticks (BIG & high-contrast!)
-            if (this.countInEndBeat > 0 && wholeBeat >= 0 && wholeBeat < this.countInEndBeat) {
-              const label = wholeBeat === 0 ? 'READY' : String(4 - wholeBeat);
-              this._spawnPopup(0, GROUND_Y - 246, label, wholeBeat === 3 ? '#ff5442' : '#e68400', wholeBeat === 0 ? 58 : (wholeBeat === 3 ? 74 : 68));
-            } else if (this.countInEndBeat > 0 && wholeBeat === Math.round(this.countInEndBeat)) {
+            // Visual count-in synced to hardware-scheduled woodblock ticks (relative to countInStartBeat!)
+            if (this.countInEndBeat > 0 && wholeBeat >= this.countInStartBeat && wholeBeat < this.countInEndBeat) {
+              const step = wholeBeat - this.countInStartBeat;
+              const label = step === 0 ? 'READY' : String(4 - step);
+              this._spawnPopup(0, GROUND_Y - 246, label, step === 3 ? '#ff5442' : '#e68400', step === 0 ? 58 : (step === 3 ? 74 : 68));
+            } else if (this.countInEndBeat > 0 && wholeBeat >= Math.round(this.countInEndBeat)) {
               this.countInEndBeat = -1;
               this._spawnPopup(0, GROUND_Y - 248, 'GO!!', '#ff4738', 78);
             }
