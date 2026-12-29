@@ -28,28 +28,30 @@
 - Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
 - ライセンス: **SIL Open Font License 1.1**（[`licenses/YujiBoku-OFL.txt`](licenses/YujiBoku-OFL.txt)）
 
-### サブセット対象文字（`FINISH_CATALOG` 全22種・39文字）
+### サブセット対象文字（`FINISH_CATALOG` 全22種＋`RANKS` 5種＋タイトル「よちよち無双」・計47文字）
 
 ```text
-ぁあいぅうえおかがくこさだちっつなねばぱぶぷぼぽまみむゃやんー完整済無終閃！？
+ぁあいぅうえおかがくこさしそただちっつなねはばぱぶぷぼぽまみむゃやよるれんー双完整済無終閃！？
 ```
 
-### 決め文字を追加したときのサブセット再生成手順
+### 決め文字・ランク・タイトル文字を追加したときのサブセット再生成手順
 
-`v2.html` の `FINISH_CATALOG` に新しい決め文字を追加した場合、以下の手順でサブセットを作り直してください（Python + `fontTools` + `brotli` が必要）。
+`v2.html` の `FINISH_CATALOG`・`RANKS`・タイトル文字に新しい文字を追加した場合、以下の手順でサブセットを作り直してください（Python + `fontTools` + `brotli` が必要）。
 
 1. `YujiBoku-Regular.ttf`（[google/fonts `ofl/yujiboku`](https://github.com/google/fonts/tree/main/ofl/yujiboku) など）を用意する
 2. 必要パッケージを導入する: `pip install fonttools brotli`
-3. `v2.html` の `FINISH_CATALOG` から重複なしの文字一覧を抽出し、WOFF2 サブセットを生成して Base64 化する:
+3. `v2.html` の `FINISH_CATALOG`・`RANKS`・タイトル文字列から重複なしの文字一覧を抽出し、WOFF2 サブセットを生成して Base64 化する:
 
 ```python
 import base64, re
 from fontTools import subset
 
 src = open('v2.html', encoding='utf-8').read()
-m = re.search(r'const FINISH_CATALOG = \[(.*?)\];', src, re.S)
-texts = re.findall(r"text:\s*'([^']+)'", m.group(1))
-char_str = ''.join(sorted(set(''.join(texts))))
+m_cat = re.search(r'const FINISH_CATALOG = \[(.*?)\];', src, re.S)
+m_ranks = re.search(r'const RANKS = \[(.*?)\];', src, re.S)
+texts = re.findall(r"text:\s*'([^']+)'", m_cat.group(1))
+ranks = re.findall(r"name:\s*'([^']+)'", m_ranks.group(1))
+char_str = ''.join(sorted(set(''.join(texts) + ''.join(ranks) + 'よちよち無双')))
 
 opts = subset.Options()
 opts.flavor = 'woff2'
