@@ -275,6 +275,10 @@
   .rank-card.fever-mode .rank-bar-fill {
     background: linear-gradient(90deg, #ff7eb3 0%, #ffd84d 35%, #7ceeff 70%, #c49bff 100%) !important;
   }
+  .rank-card.fever-active .bpm-tag {
+    background: linear-gradient(90deg, #ff6fa8, #ffb347);
+    color: #fff;
+  }
   .alljust-chip {
     display: none;
     margin-top: 3px;
@@ -1032,7 +1036,7 @@
         <button id="title-zukan-btn" class="btn-sub" type="button">ずかん <span id="title-zukan-cnt">0/22</span></button>
       </div>
       <div class="title-controls">
-        <span>♪ リングに来たら敵の側をタップ（← / →）</span>
+        <span>♪ リングに来たら敵の側を両手タップ（← / →）</span>
         <span style="opacity:0.35">|</span>
         <span>連打2回で尻もち！</span>
       </div>
@@ -1131,20 +1135,23 @@
   ];
 
   // Subtle non-verbal visual rule (NOT explained in text!):
-  // - Warm/Sky/Mint toys = 表拍 (on-beat .0) / Cushion = 表→裏 (8th-note トントン from Rank 0!)
-  // - Lavender-Violet toys = 裏拍 (offbeat .5) / Cushion = 裏→表 (8th-note トントン!)
+  // - Warm/Sky/Mint toys = 表拍 (on-beat .0) / Cushion = 表→裏 / Daruma = 表→裏→表
+  // - Lavender-Violet toys = 裏拍 (offbeat .5) / Cushion = 裏→表 / Daruma = 裏→表→裏
   const COLOR_ONBEAT = {
     block:   ['#95d5f8', '#9be2c8'],
     plushie: ['#ffb5c8', '#ffd4aa'],
     cushion: ['#fff0a6', '#ffd2be'],
+    daruma:  ['#ff9ea8', '#ffd27a'],
     ninja:   ['#85c7ba'],
   };
   const COLOR_OFFBEAT = {
     block:   ['#bfa4ff'],
     plushie: ['#c9a8ff'],
     cushion: ['#d3bcff'],
+    daruma:  ['#c2a2ff'],
     ninja:   ['#b38ef5'],
   };
+  const FEVER_BPM = 176;
 
   // Same single joyful chiptune song accelerates + gains hype layers per rank!
   const RANKS = [
@@ -1488,8 +1495,8 @@
       }
     }
 
-    // Crisp dash-slash + ribbon wrap SFX! (extra crystalline chime on secret offbeat JUST!)
-    playSlash(enemyType, combo, isJust, isSecondCushion, isOffbeatJust = false) {
+    // Crisp dash-slash + ribbon wrap SFX! (daruma climbs 3 notes; double chimes higher!)
+    playSlash(enemyType, combo, isJust, isSecondCushion, isOffbeatJust = false, hitStep = 0) {
       if (!this._ready()) return;
       const now = this.ctx.currentTime;
       const energy = clamp(combo / 20, 0, 1);
@@ -1514,7 +1521,7 @@
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
         o.type = idx === 0 ? 'triangle' : 'sine';
-        const up = 1 + energy * 0.08;
+        const up = 1 + energy * 0.08 + (enemyType === 'daruma' ? hitStep * 0.12 : 0);
         o.frequency.setValueAtTime(f * 0.8 * up, now);
         o.frequency.exponentialRampToValueAtTime(f * 1.15 * up, now + 0.05);
         g.gain.setValueAtTime(0.0001, now);
@@ -1524,14 +1531,18 @@
         o.start(now); o.stop(now + (isOffbeatJust ? 0.28 : 0.2));
       });
 
-      // Cute toy tap/wrap pop
+      // Cute toy tap/wrap pop (Daruma climbs 3 woody staircase notes!)
       const o = this.ctx.createOscillator();
       const og = this.ctx.createGain();
-      o.type = enemyType === 'block' ? 'triangle' : 'sine';
-      const base = enemyType === 'block' ? 460 : enemyType === 'plushie' ? 380 : (isSecondCushion ? 310 : 230);
+      o.type = (enemyType === 'block' || enemyType === 'daruma') ? 'triangle' : 'sine';
+      const base = enemyType === 'daruma'
+        ? (hitStep === 0 ? 300 : hitStep === 1 ? 420 : 560)
+        : enemyType === 'block' ? 460
+        : enemyType === 'plushie' ? 380
+        : (isSecondCushion ? 310 : 230);
       o.frequency.setValueAtTime(base, now + 0.008);
-      o.frequency.exponentialRampToValueAtTime(base * 0.52, now + 0.08);
-      og.gain.setValueAtTime(0.22, now + 0.008);
+      o.frequency.exponentialRampToValueAtTime(base * 0.55, now + 0.08);
+      og.gain.setValueAtTime(0.24, now + 0.008);
       og.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
       o.connect(og); og.connect(this.sfxBus);
       o.start(now + 0.008); o.stop(now + 0.11);
@@ -1815,11 +1826,17 @@
     const w = halfW * 2;
     const h = botY - topY;
 
-    // 1) Base warm cream wall
+    // 1) Base warm cream wall (shifts into festive sunset-disco mood during FEVER!)
     const wallGrad = ctx.createLinearGradient(0, topY, 0, GROUND_Y);
-    wallGrad.addColorStop(0, feverActive ? '#fff7d6' : rankIndex >= 4 ? '#fff4f2' : '#fffaf0');
-    wallGrad.addColorStop(0.68, feverActive ? '#ffe6f0' : rankIndex >= 4 ? '#ffe8e0' : '#fef1df');
-    wallGrad.addColorStop(1, '#f8e4c8');
+    if (feverActive) {
+      wallGrad.addColorStop(0, '#ffe6f7');
+      wallGrad.addColorStop(0.55, '#ffeccb');
+      wallGrad.addColorStop(1, '#f8d8ef');
+    } else {
+      wallGrad.addColorStop(0, rankIndex >= 4 ? '#fff4f2' : '#fffaf0');
+      wallGrad.addColorStop(0.68, rankIndex >= 4 ? '#ffe8e0' : '#fef1df');
+      wallGrad.addColorStop(1, '#f8e4c8');
+    }
     ctx.fillStyle = wallGrad;
     ctx.fillRect(-halfW - 180, topY - 120, w + 360, GROUND_Y - topY + 160);
 
@@ -1827,7 +1844,7 @@
     const stripePeriod = 84;
     const stripeOff = -((scrollX * 0.25) % stripePeriod);
     ctx.fillStyle = feverActive
-      ? `rgba(255, 208, 96, ${0.22 + beatPulse * 0.14})`
+      ? `rgba(255, 196, 86, ${0.26 + beatPulse * 0.16})`
       : rankIndex >= 4
       ? `rgba(255, 175, 175, ${0.18 + beatPulse * 0.1})`
       : 'rgba(255, 206, 190, 0.22)';
@@ -1835,20 +1852,22 @@
       ctx.fillRect(x, topY - 80, 32, GROUND_Y - topY + 80);
     }
 
-    // Rotating pastel-gold party rays during FEVER (ちょーむそう)!
+    // Rotating disco party rays + subtle twilight disco wash + ceiling MIRROR BALL during FEVER!
     if (feverActive) {
       ctx.save();
-      ctx.translate(0, GROUND_Y - 120);
-      ctx.rotate(time * 0.35);
-      const rayCols = ['rgba(255,224,96,0.22)', 'rgba(255,156,204,0.16)', 'rgba(130,232,255,0.16)'];
-      const rays = 12;
+      ctx.fillStyle = `rgba(92, 42, 138, ${0.20 + beatPulse * 0.06})`;
+      ctx.fillRect(-halfW - 180, topY - 120, w + 360, GROUND_Y - topY + 160);
+      ctx.translate(0, 118);
+      ctx.rotate(time * 0.55);
+      const rayCols = ['rgba(255,224,96,0.34)', 'rgba(255,130,204,0.28)', 'rgba(110,235,255,0.28)', 'rgba(255,255,255,0.22)'];
+      const rays = 14;
       for (let i = 0; i < rays; i++) {
         const a0 = (i / rays) * Math.PI * 2;
-        const a1 = a0 + (Math.PI / rays) * 0.9;
+        const a1 = a0 + (Math.PI / rays) * 0.85;
         ctx.fillStyle = rayCols[i % rayCols.length];
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.arc(0, 0, Math.max(halfW, 800) * 1.5, a0, a1);
+        ctx.arc(0, 0, Math.max(halfW, 860) * 1.6, a0, a1);
         ctx.closePath();
         ctx.fill();
       }
@@ -2051,6 +2070,65 @@
       for (let x = -halfW - 180 - plankW + off; x < halfW + 180 + plankW; x += plankW) {
         ctx.beginPath(); ctx.moveTo(x, py - plankH); ctx.lineTo(x, py); ctx.stroke();
       }
+    }
+
+    // 7b) FEVER Disco Mirror Ball + sweeping colorful reflection spots (placed cleanly below #combo-badge!)
+    if (feverActive) {
+      const mbY = 204;
+      const mbR = 54 + beatPulse * 5;
+      // Moving reflection dots across nursery walls & floor!
+      const spotCols = ['#fff8a6', '#ff99cc', '#88f0ff', '#d4aaff', '#ffffff'];
+      for (let i = 0; i < 16; i++) {
+        const sx = Math.sin(time * (1.2 + (i % 4) * 0.25) + i * 1.7) * Math.min(halfW * 0.92, 580);
+        const sy = 140 + ((Math.cos(time * 0.9 + i * 2.1) * 0.5 + 0.5) * (GROUND_Y - 60));
+        const sr = 8 + (i % 3) * 5 + beatPulse * 4;
+        ctx.fillStyle = spotCols[i % spotCols.length];
+        ctx.globalAlpha = 0.28 + Math.abs(Math.sin(time * 4 + i)) * 0.28;
+        ctx.beginPath(); ctx.ellipse(sx, sy, sr * 1.3, sr * 0.85, Math.sin(time + i) * 0.4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Hanging cord
+      ctx.strokeStyle = '#d4d8ea'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(0, topY - 120); ctx.lineTo(0, mbY - mbR); ctx.stroke();
+
+      // Mirror ball halo glow
+      const halo = ctx.createRadialGradient(0, mbY, mbR * 0.5, 0, mbY, mbR * 2.4);
+      halo.addColorStop(0, 'rgba(255,250,210,0.65)');
+      halo.addColorStop(0.5, 'rgba(255,155,220,0.22)');
+      halo.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(0, mbY, mbR * 2.4, 0, Math.PI * 2); ctx.fill();
+
+      // Sphere base + rotating mirror tiles clipped inside circle!
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, mbY, mbR, 0, Math.PI * 2); ctx.clip();
+      const sGrad = ctx.createRadialGradient(-mbR * 0.28, mbY - mbR * 0.28, 4, 0, mbY, mbR);
+      sGrad.addColorStop(0, '#ffffff'); sGrad.addColorStop(0.65, '#cad6ee'); sGrad.addColorStop(1, '#7282b2');
+      ctx.fillStyle = sGrad; ctx.fillRect(-mbR, mbY - mbR, mbR * 2, mbR * 2);
+      const rows = 7, cols = 10;
+      const rotShift = (time * 2.4) % 1;
+      for (let r = 0; r < rows; r++) {
+        const y0 = mbY - mbR + (r / rows) * mbR * 2;
+        const rh = (mbR * 2) / rows;
+        for (let c = -1; c <= cols; c++) {
+          const x0 = -mbR + ((c + rotShift) / cols) * mbR * 2;
+          const cw = (mbR * 2) / cols;
+          const sh = Math.sin(time * 7 + r * 3.1 + c * 2.3);
+          ctx.fillStyle = sh > 0.65 ? '#ffffff' : sh > 0.25 ? '#ffe8a8' : sh < -0.55 ? '#ff9ed4' : '#9eeeff';
+          ctx.globalAlpha = 0.55 + Math.max(0, sh) * 0.45;
+          ctx.fillRect(x0 + 1, y0 + 1, cw - 2, rh - 2);
+        }
+      }
+      ctx.restore();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, mbY, mbR, 0, Math.PI * 2); ctx.stroke();
+      // Twinkling 4-point star sparkles on mirror ball rim
+      [[-mbR * 0.72, mbY - mbR * 0.5, 11], [mbR * 0.66, mbY + mbR * 0.35, 13], [mbR * 0.15, mbY - mbR * 0.65, 9]].forEach(([gx, gy, gr], idx) => {
+        ctx.fillStyle = '#fffce0';
+        drawFourPointGlint(ctx, gx, gy, gr * (0.75 + 0.4 * Math.abs(Math.sin(time * 8 + idx * 1.9))), time * 2 + idx);
+        ctx.fill();
+      });
     }
 
     // 7) Soft woven pastel rug runner
@@ -2546,35 +2624,38 @@
       ctx.restore();
     }
 
-    // ---- Cushion "トントン!" linked ghost echo cushion (no spoiler label!) ----
-    if (!wrapped && e.type === 'cushion' && e.hp === 2) {
+    // ---- Cushion (2-hit) / Daruma (3-hit) linked ghost echoes! ----
+    if (!wrapped && (e.type === 'cushion' || e.type === 'daruma') && e.hp > 1) {
       const gap = e.secondGap ?? 0.5;
-      const echoX = e.x + e.side * (PIXELS_PER_BEAT * gap);
-      const lineCol = e.isOffbeat ? '#9f7aea' : '#ff9c33';
+      const echoes = e.hp - 1;
+      const lineCol = e.isOffbeat ? '#9f7aea' : (e.type === 'daruma' ? '#ff6470' : '#ff9c33');
+      const farEchoX = e.x + e.side * (PIXELS_PER_BEAT * gap * echoes);
       ctx.save();
-      // Connecting curved dashed ribbon between 1st & 2nd hit!
-      ctx.strokeStyle = lineCol;
-      ctx.lineWidth = 4;
-      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = lineCol; ctx.lineWidth = 4; ctx.setLineDash([6, 5]);
       ctx.beginPath();
-      ctx.moveTo(e.x, GROUND_Y - 54);
-      ctx.quadraticCurveTo((e.x + echoX) * 0.5, GROUND_Y - 106, echoX, GROUND_Y - 54);
+      ctx.moveTo(e.x, GROUND_Y - 56);
+      ctx.quadraticCurveTo((e.x + farEchoX) * 0.5, GROUND_Y - 116, farEchoX, GROUND_Y - 56);
       ctx.stroke();
       ctx.setLineDash([]);
-      // Translucent ghost echo showing exact 2nd tap right behind!
-      ctx.translate(echoX, GROUND_Y + e.hopY * 0.5);
-      ctx.scale(facing * 0.88, 0.88);
-      ctx.globalAlpha = 0.48;
-      drawCushion(ctx, { ...e, hp: 1 }, false);
       ctx.restore();
-      // Subtle floating "トントン!" badge (leaves the 表/裏 color rule for players to discover!)
+      for (let k = echoes; k >= 1; k--) {
+        const echoX = e.x + e.side * (PIXELS_PER_BEAT * gap * k);
+        ctx.save();
+        ctx.translate(echoX, GROUND_Y + e.hopY * 0.4);
+        ctx.scale(facing * (0.9 - k * 0.06), 0.9 - k * 0.06);
+        ctx.globalAlpha = 0.52 - k * 0.1;
+        if (e.type === 'daruma') drawDaruma(ctx, { ...e, hp: e.hp - k }, false);
+        else drawCushion(ctx, { ...e, hp: 1 }, false);
+        ctx.restore();
+      }
       ctx.save();
-      ctx.translate((e.x + echoX) * 0.5, GROUND_Y - 134 - beatPulse * 4);
-      ctx.font = '900 16px "Hiragino Maru Gothic ProN", sans-serif';
+      const label = e.type === 'daruma' ? (e.hp === 3 ? 'トントントン!' : 'トントン!') : 'トントン!';
+      ctx.translate((e.x + farEchoX) * 0.5, GROUND_Y - (e.type === 'daruma' ? 160 : 144) - beatPulse * 4);
+      ctx.font = '900 15px "Hiragino Maru Gothic ProN", sans-serif';
       ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#fff';
-      ctx.strokeText('トントン!', 0, 0);
-      ctx.fillStyle = e.isOffbeat ? '#7f57d1' : '#e67e22';
-      ctx.fillText('トントン!', 0, 0);
+      ctx.strokeText(label, 0, 0);
+      ctx.fillStyle = e.isOffbeat ? '#7f57d1' : (e.type === 'daruma' ? '#e04f5f' : '#e67e22');
+      ctx.fillText(label, 0, 0);
       ctx.restore();
     }
 
@@ -2586,6 +2667,7 @@
 
     if (e.type === 'block') drawBlockSoldier(ctx, e, wrapped);
     else if (e.type === 'plushie' || e.type === 'ninja') drawPlushie(ctx, e, wrapped, e.type === 'ninja');
+    else if (e.type === 'daruma') drawDaruma(ctx, e, wrapped);
     else drawCushion(ctx, e, wrapped);
 
     // Criss-crossing glowing pastel RIBBON WRAP overlay when captured!
@@ -2612,15 +2694,17 @@
     }
     ctx.restore();
 
-    // Cushion remaining-hit diamond pips
-    if (!wrapped && e.type === 'cushion') {
-      const pipY = GROUND_Y + e.hopY - 114;
-      for (let i = 0; i < 2; i++) {
-        const px = e.x + (i - 0.5) * 22;
+    // Cushion (2) & Daruma (3) remaining-hit diamond pips (color matches 表/裏 secret rule!)
+    if (!wrapped && (e.type === 'cushion' || e.type === 'daruma')) {
+      const total = e.type === 'daruma' ? 3 : 2;
+      const pipY = GROUND_Y + e.hopY - (e.type === 'daruma' ? 128 : 114);
+      const pipCol = e.isOffbeat ? '#a57af0' : (e.type === 'daruma' ? '#ff7c70' : '#ffbe4f');
+      for (let i = 0; i < total; i++) {
+        const px = e.x + (i - (total - 1) * 0.5) * 20;
         const active = i < e.hp;
         ctx.save(); ctx.translate(px, pipY);
         ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(7, 0); ctx.lineTo(0, 8); ctx.lineTo(-7, 0); ctx.closePath();
-        ctx.fillStyle = active ? '#ffbe4f' : 'rgba(255,255,255,0.45)';
+        ctx.fillStyle = active ? pipCol : 'rgba(255,255,255,0.45)';
         ctx.fill(); ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.4; ctx.stroke();
         ctx.restore();
       }
@@ -2801,6 +2885,62 @@
   }
 
   // Sharp tapered anime slash arc!
+  // Cute 3-tier Daruma Otoshi ("トントントン!" 8th-note x3!) — loses lower wooden rings on each tap!
+  function drawDaruma(ctx, e, wrapped) {
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3.2;
+    const tiers = wrapped ? 1 : clamp(e.hp, 1, 3);
+    const tierColors = e.isOffbeat ? ['#b89bff', '#d9c6ff'] : ['#8be0c8', '#ffe194'];
+    let curY = 0;
+    // Bottom wooden rings
+    for (let t = 0; t < tiers - 1; t++) {
+      const w = 68 - t * 6;
+      const h = 24;
+      roundRect(ctx, -w * 0.5, curY - h, w, h, 9);
+      ctx.fillStyle = tierColors[t % tierColors.length];
+      ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-w * 0.34, curY - h * 0.5); ctx.lineTo(w * 0.34, curY - h * 0.5); ctx.stroke();
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3.2;
+      curY -= h - 2;
+    }
+    // Cute round Daruma head sitting on top!
+    const hy = curY - 34;
+    ctx.fillStyle = e.color;
+    ctx.beginPath(); ctx.ellipse(0, hy, 36, 33, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Cream face window
+    ctx.fillStyle = '#fff5e8';
+    ctx.beginPath(); ctx.ellipse(4, hy - 2, 24, 18, 0, 0, Math.PI * 2); ctx.fill();
+    // Cute gold forehead crown mark
+    ctx.strokeStyle = '#ffd04d'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(-8, hy - 23); ctx.lineTo(0, hy - 29); ctx.lineTo(8, hy - 23); ctx.stroke();
+    // Rosy cheeks
+    ctx.fillStyle = 'rgba(255,142,162,0.65)';
+    ctx.beginPath(); ctx.ellipse(-10, hy + 4, 6, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(18, hy + 4, 6, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+    // Eyes & smile
+    if (wrapped) {
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.arc(-4, hy - 3, 4.5, Math.PI * 1.1, -0.1); ctx.stroke();
+      ctx.beginPath(); ctx.arc(12, hy - 3, 4.5, Math.PI * 1.1, -0.1); ctx.stroke();
+    } else {
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(-11, hy - 12); ctx.quadraticCurveTo(-4, hy - 16, 1, hy - 10); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(19, hy - 12); ctx.quadraticCurveTo(12, hy - 16, 7, hy - 10); ctx.stroke();
+      ctx.fillStyle = OUTLINE;
+      ctx.beginPath(); ctx.arc(-3, hy - 4, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(13, hy - 4, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-4, hy - 5.5, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(12, hy - 5.5, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(5, hy + 3, 5, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+    // Cute side tassel ears
+    ctx.strokeStyle = '#ffd866'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-34, hy - 6); ctx.lineTo(-40, hy + 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(34, hy - 6); ctx.lineTo(40, hy + 4); ctx.stroke();
+  }
+
   function drawSlashArc(ctx, s) {
     const t = clamp(s.age / s.life, 0, 1);
     const alpha = Math.pow(1 - t, 1.3);
@@ -2945,7 +3085,12 @@
       this.countInEndBeat = -1;
       this.lastCountBeat = -1;
       this.wavePopTimer = 0;
-      this.lastHitTime = 0;
+      this.lastHitTimeL = 0;
+      this.lastHitTimeR = 0;
+      this.nextPairId = 1;
+      this.lastPairKill = null;
+      this.feverBannerTimer = 0;
+      this.feverConfettiTick = 0;
 
       // Camera & FX
       this.scrollX = 0;
@@ -3037,7 +3182,7 @@
     }
 
     _queueRankBpm() {
-      const target = RANKS[this.rankIndex].bpm;
+      const target = this.feverActive ? FEVER_BPM : RANKS[this.rankIndex].bpm;
       if (target !== this.currentBpm) {
         this.pendingBpm = target;
       } else {
@@ -3149,7 +3294,10 @@
       this.countInStartBeat = 0;
       this.countInEndBeat = 4.0; // Crisp 4-beat count-in right into Bar 2 Beat 1!
       this.lastCountBeat = -1;
-      this.wavePopTimer = 0; this.lastHitTime = 0;
+      this.wavePopTimer = 0;
+      this.lastHitTimeL = 0; this.lastHitTimeR = 0;
+      this.lastPairKill = null;
+      this.feverBannerTimer = 0; this.feverConfettiTick = 0;
       this.audio.setDuck(1.0);
 
       this.hitstop = 0; this.shakeMag = 0;
@@ -3214,7 +3362,7 @@
       const isMusou = this.rankIndex >= RANKS.length - 1;
       this.scoreEl.textContent = String(this.score);
       this.killsEl.textContent = String(this.kills);
-      this.bpmTagEl.textContent = `${Math.round(r.bpm)} BPM`;
+      this.bpmTagEl.textContent = `${Math.round(this.feverActive ? FEVER_BPM : r.bpm)} BPM`;
 
       if (isMusou) {
         this.rankTopLabelEl.textContent = 'FEVER';
@@ -3292,9 +3440,48 @@
       let beat = startBeat;
       let side = Math.random() < 0.5 ? 1 : -1;
       const offbeatChance = r === 0 ? 0 : r === 1 ? 0.28 : r === 2 ? 0.36 : r === 3 ? 0.42 : 0.48;
+      const doubleChance = r < 2 ? 0 : r === 2 ? 0.16 : r === 3 ? 0.22 : 0.26;
 
       for (let i = 0; i < count; i++) {
-        // Choose toy type (Ninja bunny only after wave 2!)
+        // Simultaneous two-side pair ("同時!" — dual-thumb / ←+→ keys!) at Rank >= 2
+        const canDouble = r >= 2 && i < count - 1 && this.waveNumber >= 4 && Math.random() < doubleChance;
+        if (canDouble) {
+          const isOffbeat = Math.random() < (offbeatChance * 0.65);
+          const hitBeat = isOffbeat ? (beat + 0.5) : beat;
+          const pairId = this.nextPairId++;
+          const pairType = Math.random() < 0.5 ? 'block' : 'plushie';
+          const color = pick(isOffbeat ? COLOR_OFFBEAT[pairType] : COLOR_ONBEAT[pairType]);
+          [-1, 1].forEach((ps) => {
+            this.enemies.push({
+              type: pairType,
+              side: ps,
+              origSide: ps,
+              pairId,
+              isOffbeat,
+              secondGap: 0,
+              hitBeat,
+              beatsLeft: hitBeat - this.songBeat,
+              x: ps * (TARGET_RING_DIST + (hitBeat - this.songBeat) * PIXELS_PER_BEAT),
+              hopY: 0,
+              hp: 1,
+              radius: 32,
+              color,
+              variant: ps < 0 ? 0 : 1,
+              state: 'approach',
+              feinted: false, feintTimer: 0, feintFromX: 0, cued: false,
+              wrapFlight: 0, wrapStartX: 0, wrapStartY: 0, wrapSlotIdx: -1,
+              wrapY: GROUND_Y, wrapAnim: 0, wrapFacing: -ps,
+              animPhase: rand(0, Math.PI * 2), scaleX: 1, scaleY: 1, wobble: 0,
+              isLast: (i + 1 === count - 1),
+            });
+          });
+          beat = Math.ceil(hitBeat) + (r >= 4 ? 1.0 : 2.0);
+          side = Math.random() < 0.5 ? 1 : -1;
+          i++; // consumed 2 enemies!
+          continue;
+        }
+
+        // Choose toy type (Wave 1: block/plushie, Wave 2: cushion, Wave 3: ninja, Wave 4+: daruma 3-hit!)
         let type = 'block';
         if (this.waveNumber === 1) {
           type = i === 0 ? 'block' : 'plushie';
@@ -3304,21 +3491,27 @@
           type = 'ninja';
         } else {
           const roll = Math.random();
-          if (r >= 1 && roll < 0.17 && i < count - 1) type = 'ninja';
-          else if (roll < 0.36 && i < count - 1) type = 'cushion';
-          else if (roll < 0.68) type = 'plushie';
+          if (r >= 1 && this.waveNumber >= 4 && roll < 0.16 && i < count - 1) type = 'daruma';
+          else if (r >= 1 && roll < 0.30 && i < count - 1) type = 'ninja';
+          else if (roll < 0.48 && i < count - 1) type = 'cushion';
+          else if (roll < 0.74) type = 'plushie';
           else type = 'block';
         }
 
         // Secret color-to-beat rule (ZERO text explanation!):
         //   よちよち (r=0): ALWAYS 表拍 start (warm/sky/mint)!
         //   たっち+  (r>=1): Warm/Sky/Mint = 表拍 (.0), Lavender-Violet = 裏拍 (.5)!
-        //   Cushion ALL ranks: always 8th-note トントン! (Warm = 表→裏 k.0->k.5 / Lavender = 裏→表 k.5->k+1.0)
+        //   Cushion ALL ranks: always 8th-note トントン! (Warm = 表→裏 / Lavender = 裏→表)
+        //   Daruma (r>=1): always 8th-note トントントン! (Warm = 表→裏→表 / Lavender = 裏→表→裏)
         let isOffbeat = r >= 1 && Math.random() < offbeatChance;
         if (this.waveNumber === 1) isOffbeat = false;
 
         let hitBeat, secondGap = 0, lastEnd;
-        if (type === 'cushion') {
+        if (type === 'daruma') {
+          hitBeat = isOffbeat ? (beat + 0.5) : beat;
+          secondGap = 0.5;
+          lastEnd = hitBeat + 1.0;
+        } else if (type === 'cushion') {
           if (r === 0) {
             isOffbeat = false;
             hitBeat = beat;
@@ -3344,14 +3537,15 @@
           type,
           side,
           origSide: side,
+          pairId: 0,
           isOffbeat,
           secondGap,
           hitBeat,
           beatsLeft: hitBeat - this.songBeat,
           x: side * (TARGET_RING_DIST + (hitBeat - this.songBeat) * PIXELS_PER_BEAT),
           hopY: 0,
-          hp: type === 'cushion' ? 2 : 1,
-          radius: type === 'cushion' ? 40 : 32,
+          hp: type === 'daruma' ? 3 : type === 'cushion' ? 2 : 1,
+          radius: type === 'cushion' ? 40 : 34,
           color,
           variant: Math.random() < 0.5 ? 1 : 0,
           state: 'approach', // approach | wrapped
@@ -3372,8 +3566,8 @@
         });
 
         // Guarantee clean >= 1.0 beat gap between distinct toys while keeping exact 表/裏 groove!
-        if (type === 'cushion') {
-          beat = Math.ceil(lastEnd) + (r === 0 ? 2.0 : r === 1 ? 1.0 : 1.0);
+        if (type === 'daruma' || type === 'cushion') {
+          beat = Math.ceil(lastEnd) + (r === 0 ? 2.0 : 1.0);
           if (r >= 1 && lastEnd % 1 === 0) beat = lastEnd + 1.0;
         } else if (r === 0) {
           beat = Math.ceil(lastEnd) + 2.0;
@@ -3498,9 +3692,12 @@
         return;
       }
 
-      // ---- HIT! Reset balance warning ----
-      if (performance.now() - this.lastHitTime < 55) return; // guard single-tap double-consume
-      this.lastHitTime = performance.now();
+      // ---- HIT! Reset balance warning (PER-SIDE debounce so dual-thumb / ←+→ simultaneous hits BOTH land!) ----
+      const nowMs = performance.now();
+      const lastSide = dir < 0 ? this.lastHitTimeL : this.lastHitTimeR;
+      if (nowMs - lastSide < 55) return;
+      if (dir < 0) this.lastHitTimeL = nowMs;
+      else this.lastHitTimeR = nowMs;
       this.balanceWarns = 0;
       const isJust = bestAbs <= justBeats;
       if (!this.hintsHidden && this.kills >= 2) {
@@ -3594,14 +3791,18 @@
           this.feverActive = true;
           this.feverWavesLeft = 2;
           this.feverCount++;
+          this.feverBannerTimer = 1.25;
           this.audio.playRankUp(5);
-          this._spawnPopup(0, GROUND_Y - 224, 'FEVER!!', '#ff7b00', 44);
-          this._spawnConfettiBurst(0, GROUND_Y - 120, 32, 1.35);
+          this._spawnPopup(0, GROUND_Y - 224, 'FEVER!!', '#ff4d94', 46);
+          this._spawnConfettiBurst(0, GROUND_Y - 140, 48, 1.5);
+          this.shakeMag = Math.max(this.shakeMag, 14);
+          this.flashWhite = 0.35;
           rankAnim = 'rank-up';
         }
       }
       const isSecondCushion = target.type === 'cushion' && target.hp === 1;
-      this.audio.playSlash(target.type, this.combo, isJust, isSecondCushion, isOffbeatJust);
+      const darumaHitStep = target.type === 'daruma' ? (3 - target.hp) : 0;
+      this.audio.playSlash(target.type, this.combo, isJust, isSecondCushion, isOffbeatJust, darumaHitStep);
 
       if (isOffbeatJust) {
         // Extra gratifying purple + gold sparkle explosion for hitting secret offbeat JUST!
@@ -3621,15 +3822,35 @@
 
       const mult = this._getMultiplier();
       if (target.hp > 1) {
-        // Cushion 1st hit: snaps cleanly to exact 2nd 8th-note beat (表→裏 / 裏→表)!
+        // Multi-hit Cushion (2) / Daruma (3): snaps cleanly to next exact 8th-note beat!
+        const isDaruma = target.type === 'daruma';
         target.hp--;
         target.hitBeat += (target.secondGap ?? 0.5);
         target.scaleX = 0.72; target.scaleY = 1.32;
         target.hopY = -36;
+        if (isDaruma) {
+          // Cute knocked-out wooden daruma ring flies sideways!
+          this.particles.push({
+            kind: 'confetti', x: enemyX, y: GROUND_Y - 18,
+            vx: dir * rand(220, 340), vy: rand(-260, -140),
+            w: 32, h: 14, color: target.isOffbeat ? '#c2a2ff' : '#8be0c8',
+            rot: 0, vrot: dir * 10, age: 0, life: 0.55, gravity: 780, sway: 0,
+          });
+        }
         const pts = (isOffbeatJust ? 100 : isJust ? 75 : 50) * mult;
         this.score += pts;
-        this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 148, isOffbeatJust ? `ウラ タッ!` : `タッ!`, isOffbeatJust ? '#8e5ce6' : isJust ? '#e69500' : '#4a9ec7', 24);
+        const tapLbl = isDaruma ? (target.hp === 2 ? 'トン!' : 'トトン!') : (isOffbeatJust ? 'ウラ タッ!' : 'タッ!');
+        this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 148, tapLbl, isOffbeatJust ? '#8e5ce6' : isDaruma ? '#e8525f' : isJust ? '#e69500' : '#4a9ec7', 24);
       } else {
+        // Check if this completes a simultaneous two-side DOUBLE!!
+        let isDouble = false;
+        if (target.pairId && this.lastPairKill && this.lastPairKill.pairId === target.pairId && (nowMs - this.lastPairKill.time) <= 230) {
+          isDouble = true;
+          this.lastPairKill = null;
+        } else if (target.pairId) {
+          this.lastPairKill = { pairId: target.pairId, time: nowMs, dir };
+        }
+
         // Launch upward in a crisp arc to its clean spaced slot, wrapping mid-air!
         const slotIdx = this._pickWrapSlot(dir);
         target.state = 'wrapped';
@@ -3646,11 +3867,23 @@
         this.wrapped.push(target);
 
         this.kills++;
-        const pts = (isOffbeatJust ? 200 : isJust ? 150 : 100) * mult;
+        const bonus = isDouble ? 200 * mult : 0;
+        const pts = (isOffbeatJust ? 200 : isJust ? 150 : 100) * mult + bonus;
         this.score += pts;
-        const popText = isOffbeatJust ? `ウラ JUST! +${pts}` : isJust ? `JUST! +${pts}` : `GOOD +${pts}`;
-        const popCol = isOffbeatJust ? '#7f57d1' : isJust ? '#e88b00' : '#3ea88e';
-        this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 142, popText, popCol, isOffbeatJust ? 29 : isJust ? 26 : 21);
+        if (isDouble) {
+          // Epic centered DUAL X-SLASH pose!
+          this.player.x = 0; this.player.targetX = 0; this.player.tilt = 0;
+          this.player.scaleX = 1.38; this.player.scaleY = 0.72;
+          this.shakeMag = Math.max(this.shakeMag, 16);
+          this._spawnStars(0, GROUND_Y - 120, 14, 1.3);
+          this._spawnConfettiBurst(0, GROUND_Y - 140, 22, 1.2);
+          this._spawnPopup(0, GROUND_Y - 196, `DOUBLE! +${pts}`, '#ff4d94', 34);
+          this.audio.playRankUp(Math.min(5, this.rankIndex + 1));
+        } else {
+          const popText = isOffbeatJust ? `ウラ JUST! +${pts}` : isJust ? `JUST! +${pts}` : `GOOD +${pts}`;
+          const popCol = isOffbeatJust ? '#7f57d1' : isJust ? '#e88b00' : '#3ea88e';
+          this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 142, popText, popCol, isOffbeatJust ? 29 : isJust ? 26 : 21);
+        }
 
         // Wave cleared!
         if (this.enemies.length === 0) {
@@ -4072,10 +4305,18 @@
       if (icons[this.lives]) icons[this.lives].classList.add('lost', 'pop');
 
       const prevR = this.rankIndex;
+      const wasFever = this.feverActive;
       this.combo = 0; this.rankStep = 0; this.pendingRankUp = false;
       this.waveAllJust = false;
-      this.feverActive = false; this.feverGauge = 0; this.feverWavesLeft = 0;
-      if (this.rankIndex > 0) this.rankIndex--;
+      this.lastPairKill = null;
+      this.feverBannerTimer = 0;
+      if (wasFever) {
+        // FEVER "サビ保護": lose 1 life & end fever, but HOLD むそう rank (166 BPM) so momentum never crashes!
+        this.feverActive = false; this.feverGauge = 0; this.feverWavesLeft = 0;
+      } else {
+        this.feverActive = false; this.feverGauge = 0; this.feverWavesLeft = 0;
+        if (this.rankIndex > 0) this.rankIndex--;
+      }
 
       this.audio.playHurt();
       this.shakeMag = Math.max(this.shakeMag, 14);
@@ -4265,7 +4506,22 @@
 
       // Scroll background softly in groove with BPM!
       if (this.mode === 'playing' || this.mode === 'title') {
-        this.scrollX += (82 + this.rankIndex * 28) * rawDt;
+        this.scrollX += (82 + this.rankIndex * 28 + (this.feverActive ? 44 : 0)) * rawDt;
+      }
+      // FEVER cut-in banner & ambient ceiling rainbow confetti!
+      if (this.feverBannerTimer > 0) this.feverBannerTimer = Math.max(0, this.feverBannerTimer - rawDt);
+      if (this.feverActive && this.mode === 'playing') {
+        this.feverConfettiTick -= rawDt;
+        if (this.feverConfettiTick <= 0) {
+          this.feverConfettiTick = 0.14;
+          const colors = ['#ff80b5', '#ffd84d', '#7ceeff', '#c299ff', '#ffffff'];
+          this.particles.push({
+            kind: 'confetti', x: rand(-this.halfVisW * 0.9, this.halfVisW * 0.9), y: this.topVisY + 10,
+            vx: rand(-30, 30), vy: rand(120, 210), w: rand(8, 13), h: rand(5, 8),
+            color: pick(colors), rot: rand(0, 6.28), vrot: rand(-7, 7),
+            age: 0, life: 3.4, gravity: 22, sway: rand(0, 6.28),
+          });
+        }
       }
 
       // Title screen animation + silent mini Shun Goku Satsu demo every ~3.2s!
@@ -4443,8 +4699,8 @@
           e.scaleX = lerp(e.scaleX, 1, clamp(rawDt * 12, 0, 1));
           e.scaleY = lerp(e.scaleY, 1, clamp(rawDt * 12, 0, 1));
 
-          // Cushion pickup chime half a beat before its 8th-upbeat 1st hit!
-          if (e.type === 'cushion' && e.hp === 2 && !e.cued && e.beatsLeft <= 0.5 && e.beatsLeft > 0.25) {
+          // Cushion (2) & Daruma (3) pickup chime half a beat before its 8th-note combo!
+          if (((e.type === 'cushion' && e.hp === 2) || (e.type === 'daruma' && e.hp === 3)) && !e.cued && e.beatsLeft <= 0.5 && e.beatsLeft > 0.25) {
             e.cued = true;
             this.audio.playCushionCue();
           }
@@ -4617,6 +4873,51 @@
       // 8) Slash arcs
       for (const s of this.slashes) drawSlashArc(ctx, s);
 
+      // 8b) Glowing arched link & "同時!" pill drawn ABOVE toddler so NEVER occluded!
+      if (this.mode === 'playing') {
+        const pairs = new Map();
+        for (const e of this.enemies) {
+          if (e.state === 'approach' && e.pairId) {
+            if (!pairs.has(e.pairId)) pairs.set(e.pairId, []);
+            pairs.get(e.pairId).push(e);
+          }
+        }
+        for (const list of pairs.values()) {
+          if (list.length < 2) continue;
+          const [a, b] = list;
+          const startY = GROUND_Y - 118;
+          const peakY = GROUND_Y - 296 - this.beatPulse * 16;
+          const mx = (a.x + b.x) * 0.5;
+          const my = 0.5 * startY + 0.5 * peakY; // exact midpoint on quadratic Bezier!
+          ctx.save();
+          // Crisp white glow under rainbow dashed arch
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 11; ctx.lineCap = 'round';
+          ctx.setLineDash([12, 9]);
+          ctx.beginPath();
+          ctx.moveTo(a.x, startY);
+          ctx.quadraticCurveTo(mx, peakY, b.x, startY);
+          ctx.stroke();
+          const lg = ctx.createLinearGradient(a.x, startY, b.x, startY);
+          lg.addColorStop(0, '#ff5ea2'); lg.addColorStop(0.5, '#ffd43b'); lg.addColorStop(1, '#3bc9ff');
+          ctx.strokeStyle = lg; ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.moveTo(a.x, startY);
+          ctx.quadraticCurveTo(mx, peakY, b.x, startY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          // High-visibility "同時!" pill right over the arch peak (above baby's head!)
+          ctx.shadowColor = 'rgba(93, 45, 72, 0.35)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+          roundRect(ctx, mx - 46, my - 17, 92, 34, 99);
+          ctx.fillStyle = '#ff4d94'; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5; ctx.stroke();
+          ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+          ctx.font = '900 17px "Hiragino Maru Gothic ProN", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#fff'; ctx.fillText('同時!', mx, my + 1);
+          ctx.restore();
+        }
+      }
+
       // 9) Title mini-demo brush word (world space right beside/above hero; real finisher word draws in screen space below!)
       if (this.mode === 'title' && this.titleDemo && this.titleDemo.slammed) {
         const f = {
@@ -4688,6 +4989,42 @@
       ctx.restore();
       // ALWAYS restore DPR transform before drawing screen-space overlays (fixes half-width letterbox/flash on DPR=2!)
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      // FEVER glowing rainbow border vignette around viewport (unmistakable active state!)
+      if (this.feverActive && this.mode === 'playing') {
+        const bw = 6 + this.beatPulse * 6;
+        const fg = ctx.createLinearGradient(0, 0, this.cssW, this.cssH);
+        fg.addColorStop(0, '#ff80b5'); fg.addColorStop(0.33, '#ffd84d'); fg.addColorStop(0.66, '#7ceeff'); fg.addColorStop(1, '#c49bff');
+        ctx.save();
+        ctx.globalAlpha = 0.65 + this.beatPulse * 0.3;
+        ctx.strokeStyle = fg; ctx.lineWidth = bw * 2;
+        ctx.strokeRect(0, 0, this.cssW, this.cssH);
+        ctx.restore();
+      }
+
+      // FEVER activation diagonal ribbon cut-in flash!
+      if (this.feverBannerTimer > 0) {
+        const t = 1 - this.feverBannerTimer / 1.25;
+        const slide = t < 0.16 ? lerp(-this.cssW, 0, easeOutCubic(t / 0.16)) : t > 0.78 ? lerp(0, this.cssW, (t - 0.78) / 0.22) : 0;
+        const alpha = t > 0.85 ? clamp(1 - (t - 0.85) / 0.15, 0, 1) : 1;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(this.cssW * 0.5 + slide, this.cssH * 0.35);
+        ctx.rotate(-0.025);
+        const bg = ctx.createLinearGradient(-this.cssW * 0.5, 0, this.cssW * 0.5, 0);
+        bg.addColorStop(0, '#ff5ea2'); bg.addColorStop(0.5, '#ffd84d'); bg.addColorStop(1, '#4cd4ff');
+        ctx.fillStyle = bg;
+        ctx.fillRect(-this.cssW * 0.65, -28, this.cssW * 1.3, 56);
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 3.5;
+        ctx.strokeRect(-this.cssW * 0.65, -28, this.cssW * 1.3, 56);
+        ctx.font = `900 ${Math.min(34, Math.max(22, this.cssW * 0.042))}px "Hiragino Maru Gothic ProN", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#5d2b24';
+        ctx.strokeText('★ FEVER!! ちょーむそう ★ 176 BPM', 0, 2);
+        ctx.fillStyle = '#fff';
+        ctx.fillText('★ FEVER!! ちょーむそう ★ 176 BPM', 0, 2);
+        ctx.restore();
+      }
 
       // Cinema letterbox bars during FEVER / ALL JUST / FEVER × ALL JUST breaks!
       if (this.letterbox > 0.004) {
