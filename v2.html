@@ -762,125 +762,126 @@
       return !!(this.ctx && this.master && !this.muted && this.ctx.state === 'running');
     }
 
-    // Play one 16th-note step (0..63), dynamically layering hype by rankIndex (0..4)!
-    playStep(step64, rankIndex, bpm, isTitle = false) {
+    // Play one 16th-note step (0..63) scheduled at EXACT hardware AudioContext timestamp `when`!
+    playStepAt(step64, when, rankIndex, bpm, isTitle = false) {
       if (!this._ready()) return;
-      const now = this.ctx.currentTime;
+      const t = Math.max(this.ctx.currentTime, when);
       const stepDur = 60 / bpm / 4;
       const bar = Math.floor(step64 / 16) % 4;
       const s = step64 % 16;
       const layer = isTitle ? 0 : rankIndex;
 
-      // ---- Layer 0: Cute toy-chiptune lead melody (ALWAYS same song!) ----
+      // ---- Layer 0: Cute toy-chiptune lead melody (with clear downbeat accents!) ----
       const m = MELODY[step64 % 64];
       if (m !== null) {
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
-        // Cute soft triangle at rank 0 -> bright punchy square at rank 2+!
-        o.type = layer === 0 ? 'triangle' : layer === 1 ? 'square' : 'square';
-        o.frequency.setValueAtTime(midiToHz(m), now);
-        const peak = layer === 0 ? 0.14 : layer === 1 ? 0.095 : 0.1 + layer * 0.012;
+        o.type = layer === 0 ? 'triangle' : 'square';
+        o.frequency.setValueAtTime(midiToHz(m), t);
+        const accent = s === 0 ? 1.28 : (s % 4 === 0 ? 1.14 : 0.88);
+        const peak = (layer === 0 ? 0.125 : 0.088 + layer * 0.01) * accent;
         const filt = this.ctx.createBiquadFilter();
         filt.type = 'lowpass';
-        filt.frequency.value = layer === 0 ? 2800 : 1800 + layer * 950;
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(peak, now + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + stepDur * (layer >= 3 ? 1.55 : 1.75));
+        filt.frequency.value = layer === 0 ? 2800 : 1850 + layer * 900;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(peak, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * (layer >= 3 ? 1.55 : 1.75));
         o.connect(filt); filt.connect(g); g.connect(this.bgmBus);
-        o.start(now); o.stop(now + stepDur * 1.9);
+        o.start(t); o.stop(t + stepDur * 1.9);
 
         // Rank 4 (むそう): screaming joyful +1 octave chip double lead!
         if (layer >= 4) {
           const o2 = this.ctx.createOscillator();
           const g2 = this.ctx.createGain();
           o2.type = 'sawtooth';
-          o2.frequency.setValueAtTime(midiToHz(m + 12), now);
+          o2.frequency.setValueAtTime(midiToHz(m + 12), t);
           const f2 = this.ctx.createBiquadFilter();
           f2.type = 'lowpass';
           f2.frequency.value = 3400;
-          g2.gain.setValueAtTime(0.0001, now);
-          g2.gain.linearRampToValueAtTime(0.055, now + 0.004);
-          g2.gain.exponentialRampToValueAtTime(0.0001, now + stepDur * 1.25);
+          g2.gain.setValueAtTime(0.0001, t);
+          g2.gain.linearRampToValueAtTime(0.052 * accent, t + 0.004);
+          g2.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.25);
           o2.connect(f2); f2.connect(g2); g2.connect(this.bgmBus);
-          o2.start(now); o2.stop(now + stepDur * 1.4);
+          o2.start(t); o2.stop(t + stepDur * 1.4);
         }
       }
 
-      // Gentle toy pulse/woodblock anchor even at Rank 0 so player always hears the beat!
-      if (s % 4 === 0 && layer === 0) {
-        const wb = this.ctx.createOscillator();
-        const wg = this.ctx.createGain();
-        wb.type = 'triangle';
-        wb.frequency.setValueAtTime(s === 0 ? 340 : 270, now);
-        wb.frequency.exponentialRampToValueAtTime(140, now + 0.05);
-        wg.gain.setValueAtTime(0.11, now);
-        wg.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
-        wb.connect(wg); wg.connect(this.bgmBus);
-        wb.start(now); wb.stop(now + 0.07);
-      }
+      // ---- ALWAYS-ON 4-ON-THE-FLOOR KICK (0, 4, 8, 12) — crystal-clear "1・2・3・4"! ----
+      // NO syncopated kick on s===10 so 表拍 stays unmistakable at every rank!
+      if (s % 4 === 0) {
+        const ko = this.ctx.createOscillator();
+        const kg = this.ctx.createGain();
+        ko.type = 'sine';
+        const isOne = s === 0;
+        const startF = layer >= 4 ? 178 : layer >= 2 ? 148 : 132;
+        const endF = layer >= 4 ? 42 : layer >= 2 ? 48 : 54;
+        ko.frequency.setValueAtTime(startF + (isOne ? 16 : 0), t);
+        ko.frequency.exponentialRampToValueAtTime(endF, t + (layer >= 4 ? 0.11 : 0.085));
+        const kVol = (layer === 0 ? 0.24 : layer === 1 ? 0.3 : layer === 2 ? 0.38 : layer === 3 ? 0.44 : 0.56) * (isOne ? 1.15 : 1.0);
+        kg.gain.setValueAtTime(kVol, t);
+        kg.gain.exponentialRampToValueAtTime(0.0001, t + (layer >= 4 ? 0.18 : 0.12));
+        ko.connect(kg); kg.connect(this.bgmBus);
+        ko.start(t); ko.stop(t + 0.2);
 
-      // ---- Layer 1 (たっち+): Crisp chip hi-hat + light pluck chord ----
-      if (layer >= 1) {
-        const hatOn = layer >= 3 ? true : (s % 2 === 0);
-        if (hatOn) {
-          const n = this.ctx.createBufferSource();
-          n.buffer = this.noiseBuf;
-          const hp = this.ctx.createBiquadFilter();
-          hp.type = 'highpass';
-          hp.frequency.value = s % 4 === 2 ? 7800 : 6200;
-          const hg = this.ctx.createGain();
-          const hVol = (s % 4 === 2 ? 0.085 : 0.045) * (layer >= 4 ? 1.3 : 1.0);
-          hg.gain.setValueAtTime(hVol, now);
-          hg.gain.exponentialRampToValueAtTime(0.0001, now + (s % 4 === 2 && layer >= 3 ? 0.075 : 0.032));
-          n.connect(hp); hp.connect(hg); hg.connect(this.bgmBus);
-          n.start(now); n.stop(now + 0.085);
-        }
-        // Soft bouncy triangle bass on beats 1 & 3 (steps 0, 8)
-        if (s % 8 === 0 || (layer >= 2 && s % 4 === 0)) {
-          const root = BASS_ROOTS[bar];
-          const bOsc = this.ctx.createOscillator();
-          const bG = this.ctx.createGain();
-          bOsc.type = 'triangle';
-          bOsc.frequency.setValueAtTime(midiToHz(root + (s % 8 === 4 && layer >= 2 ? 12 : 0)), now);
-          bG.gain.setValueAtTime(0.0001, now);
-          bG.gain.linearRampToValueAtTime(layer >= 4 ? 0.24 : layer >= 2 ? 0.19 : 0.13, now + 0.006);
-          bG.gain.exponentialRampToValueAtTime(0.0001, now + stepDur * (layer >= 2 ? 2.6 : 3.2));
-          bOsc.connect(bG); bG.connect(this.bgmBus);
-          bOsc.start(now); bOsc.stop(now + stepDur * 3.4);
+        // Subtle crisp toy bell tick on beat 1 (bar downbeat!) so you always feel the 4-beat bar!
+        if (isOne) {
+          const bo = this.ctx.createOscillator();
+          const bg = this.ctx.createGain();
+          bo.type = 'triangle';
+          bo.frequency.setValueAtTime(layer >= 2 ? 1046.5 : 880, t);
+          bg.gain.setValueAtTime(0.06, t);
+          bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+          bo.connect(bg); bg.connect(this.bgmBus);
+          bo.start(t); bo.stop(t + 0.1);
         }
       }
 
-      // ---- Layer 2 (あんよ+): Punchy Kick & Snare groove! ----
-      if (layer >= 2) {
-        const kickHit = layer >= 3 ? (s % 4 === 0) : (s === 0 || s === 8 || s === 10);
-        if (kickHit) {
-          const ko = this.ctx.createOscillator();
-          const kg = this.ctx.createGain();
-          ko.type = 'sine';
-          const startF = layer >= 4 ? 175 : 142;
-          const endF = layer >= 4 ? 42 : 48;
-          ko.frequency.setValueAtTime(startF, now);
-          ko.frequency.exponentialRampToValueAtTime(endF, now + (layer >= 4 ? 0.11 : 0.085));
-          kg.gain.setValueAtTime(layer >= 4 ? 0.56 : 0.36, now); // ずんずん punch at むそう!!
-          kg.gain.exponentialRampToValueAtTime(0.0001, now + (layer >= 4 ? 0.18 : 0.12));
-          ko.connect(kg); kg.connect(this.bgmBus);
-          ko.start(now); ko.stop(now + 0.2);
-        }
-        // Snare on 2 & 4 (steps 4, 12) + hype bar-end fill at rank 4!
-        const snareHit = (s === 4 || s === 12) || (layer >= 4 && bar === 3 && (s === 14 || s === 15));
-        if (snareHit) {
-          const sn = this.ctx.createBufferSource();
-          sn.buffer = this.noiseBuf;
-          const bp = this.ctx.createBiquadFilter();
-          bp.type = 'bandpass';
-          bp.frequency.value = layer >= 4 ? 2300 : 1900;
-          bp.Q.value = 0.9;
-          const sg = this.ctx.createGain();
-          sg.gain.setValueAtTime(layer >= 4 ? 0.26 : 0.16, now);
-          sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
-          sn.connect(bp); bp.connect(sg); sg.connect(this.bgmBus);
-          sn.start(now); sn.stop(now + 0.11);
-        }
+      // ---- Backbeat Rim / Snare on 2 & 4 (steps 4, 12) from Rank 0 upward! ----
+      const snareHit = (s === 4 || s === 12) || (layer >= 4 && bar === 3 && (s === 14 || s === 15));
+      if (snareHit) {
+        const sn = this.ctx.createBufferSource();
+        sn.buffer = this.noiseBuf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = layer === 0 ? 2400 : layer >= 4 ? 2300 : 1950;
+        bp.Q.value = layer === 0 ? 1.8 : 0.9;
+        const sg = this.ctx.createGain();
+        const sVol = layer === 0 ? 0.095 : layer === 1 ? 0.13 : layer === 2 ? 0.18 : layer === 3 ? 0.22 : 0.28;
+        sg.gain.setValueAtTime(sVol, t);
+        sg.gain.exponentialRampToValueAtTime(0.0001, t + (layer === 0 ? 0.055 : 0.095));
+        sn.connect(bp); bp.connect(sg); sg.connect(this.bgmBus);
+        sn.start(t); sn.stop(t + 0.11);
+      }
+
+      // ---- Crisp Offbeat Hi-Hat (2, 6, 10, 14) = 裏拍 guide! (16th ticks at rank >= 3) ----
+      const isOff8 = s % 4 === 2;
+      const hatOn = layer >= 3 ? true : (layer >= 1 ? (s % 2 === 0) : isOff8);
+      if (hatOn) {
+        const n = this.ctx.createBufferSource();
+        n.buffer = this.noiseBuf;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = isOff8 ? 8200 : 6200;
+        const hg = this.ctx.createGain();
+        const hVol = (layer === 0 ? 0.042 : isOff8 ? 0.088 : 0.036) * (layer >= 4 ? 1.25 : 1.0);
+        hg.gain.setValueAtTime(hVol, t);
+        hg.gain.exponentialRampToValueAtTime(0.0001, t + (isOff8 && layer >= 2 ? 0.068 : 0.03));
+        n.connect(hp); hp.connect(hg); hg.connect(this.bgmBus);
+        n.start(t); n.stop(t + 0.085);
+      }
+
+      // ---- Layer 1+ (たっち+): Bouncy triangle bass ----
+      if (layer >= 1 && (s % 8 === 0 || (layer >= 2 && s % 4 === 0))) {
+        const root = BASS_ROOTS[bar];
+        const bOsc = this.ctx.createOscillator();
+        const bG = this.ctx.createGain();
+        bOsc.type = 'triangle';
+        bOsc.frequency.setValueAtTime(midiToHz(root + (s % 8 === 4 && layer >= 2 ? 12 : 0)), t);
+        bG.gain.setValueAtTime(0.0001, t);
+        bG.gain.linearRampToValueAtTime(layer >= 4 ? 0.24 : layer >= 2 ? 0.19 : 0.13, t + 0.006);
+        bG.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * (layer >= 2 ? 2.6 : 3.2));
+        bOsc.connect(bG); bG.connect(this.bgmBus);
+        bOsc.start(t); bOsc.stop(t + stepDur * 3.4);
       }
 
       // ---- Layer 3 (はしれる+): Sparkling rapid 16th-note chiptune arpeggio! ----
@@ -890,15 +891,15 @@
         const ao = this.ctx.createOscillator();
         const ag = this.ctx.createGain();
         ao.type = 'square';
-        ao.frequency.setValueAtTime(midiToHz(arpNote), now);
+        ao.frequency.setValueAtTime(midiToHz(arpNote), t);
         const af = this.ctx.createBiquadFilter();
         af.type = 'lowpass';
         af.frequency.value = layer >= 4 ? 3600 : 2500;
-        ag.gain.setValueAtTime(0.0001, now);
-        ag.gain.linearRampToValueAtTime(layer >= 4 ? 0.068 : 0.048, now + 0.003);
-        ag.gain.exponentialRampToValueAtTime(0.0001, now + stepDur * 0.85);
+        ag.gain.setValueAtTime(0.0001, t);
+        ag.gain.linearRampToValueAtTime(layer >= 4 ? 0.068 : 0.048, t + 0.003);
+        ag.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 0.85);
         ao.connect(af); af.connect(ag); ag.connect(this.bgmBus);
-        ao.start(now); ao.stop(now + stepDur * 0.95);
+        ao.start(t); ao.stop(t + stepDur * 0.95);
       }
 
       // ---- Layer 4 (むそう!!): Pumping offbeat sub-bass "ずんずん" overdrive! ----
@@ -907,16 +908,16 @@
         const sub = this.ctx.createOscillator();
         const sg = this.ctx.createGain();
         sub.type = 'sawtooth';
-        sub.frequency.setValueAtTime(midiToHz(root), now);
+        sub.frequency.setValueAtTime(midiToHz(root), t);
         const sf = this.ctx.createBiquadFilter();
         sf.type = 'lowpass';
-        sf.frequency.setValueAtTime(640, now);
-        sf.frequency.exponentialRampToValueAtTime(160, now + stepDur * 1.6);
-        sg.gain.setValueAtTime(0.0001, now);
-        sg.gain.linearRampToValueAtTime(0.24, now + 0.008);
-        sg.gain.exponentialRampToValueAtTime(0.0001, now + stepDur * 1.7);
+        sf.frequency.setValueAtTime(640, t);
+        sf.frequency.exponentialRampToValueAtTime(160, t + stepDur * 1.6);
+        sg.gain.setValueAtTime(0.0001, t);
+        sg.gain.linearRampToValueAtTime(0.24, t + 0.008);
+        sg.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.7);
         sub.connect(sf); sf.connect(sg); sg.connect(this.bgmBus);
-        sub.start(now); sub.stop(now + stepDur * 1.85);
+        sub.start(t); sub.stop(t + stepDur * 1.85);
       }
     }
 
@@ -969,19 +970,19 @@
       o.start(now + 0.008); o.stop(now + 0.11);
     }
 
-    // Crisp count-in tick when returning from むそう Shun Goku Satsu!
-    playCountTick(isAccent) {
+    // Crisp count-in tick scheduled at exact hardware timestamp `when`!
+    playCountTickAt(when, isAccent) {
       if (!this._ready()) return;
-      const now = this.ctx.currentTime;
+      const t = Math.max(this.ctx.currentTime, when);
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       o.type = 'triangle';
-      o.frequency.setValueAtTime(isAccent ? 1174 : 784, now);
-      o.frequency.exponentialRampToValueAtTime(isAccent ? 880 : 520, now + 0.045);
-      g.gain.setValueAtTime(isAccent ? 0.28 : 0.2, now);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      o.frequency.setValueAtTime(isAccent ? 1174 : 784, t);
+      o.frequency.exponentialRampToValueAtTime(isAccent ? 880 : 520, t + 0.045);
+      g.gain.setValueAtTime(isAccent ? 0.28 : 0.2, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
       o.connect(g); g.connect(this.sfxBus);
-      o.start(now); o.stop(now + 0.07);
+      o.start(t); o.stop(t + 0.07);
     }
 
     // Gentle upbeat pickup chime half a beat before a Cushion "トントン!" double-tap
@@ -1483,17 +1484,18 @@
       const glow = dir < 0 ? sideGlow.left : sideGlow.right; // 0 = idle, 1 = GOOD, 2 = JUST!
       const isOff = dir < 0 ? sideOffbeat.left : sideOffbeat.right;
 
-      // Contracting beat guide ring closing cleanly onto rx at exact beat!
-      const closeR = 16 + (1 - beatFrac) * 28;
+      // Contracting beat guide ring: lands EXACTLY on solid ring (36 x 11.5) when beatFrac -> 1.0 (exact kick!)
+      const closeRx = 36 + (1 - beatFrac) * 34;
+      const closeRy = 11.5 + (1 - beatFrac) * 10.5;
       ctx.save();
       ctx.strokeStyle = glow >= 2
-        ? 'rgba(255, 224, 92, 0.92)'
+        ? 'rgba(255, 224, 92, 0.96)'
         : glow >= 1
-        ? (isOff ? 'rgba(159, 122, 234, 0.88)' : 'rgba(118, 228, 200, 0.85)')
-        : `rgba(255, 168, 148, ${0.24 + (1 - beatFrac) * 0.25})`;
-      ctx.lineWidth = glow >= 2 ? 4.5 : glow >= 1 ? 3.5 : 2;
+        ? (isOff ? 'rgba(159, 122, 234, 0.92)' : 'rgba(118, 228, 200, 0.9)')
+        : `rgba(255, 162, 138, ${0.2 + beatFrac * 0.45})`;
+      ctx.lineWidth = glow >= 2 ? 4.5 : glow >= 1 ? 3.5 : 2.2;
       ctx.beginPath();
-      ctx.ellipse(rx, GROUND_Y + 5, closeR * 1.45, closeR * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(rx, GROUND_Y + 5, closeRx, closeRy, 0, 0, Math.PI * 2);
       ctx.stroke();
 
       // Solid sweet-spot ring right where toys arrive on beat!
@@ -2237,15 +2239,19 @@
       this.gameOverTimer = 0;
       this.pendingRankUp = false;
 
-      // Musical Clock!
+      // Hardware-locked Musical Clock (AudioContext.currentTime + lookahead!)
       this.songBeat = 0;
       this.currentBpm = RANKS[0].bpm;
-      this.lastStep64 = -1;
+      this.pendingBpm = null;
+      this.clockIsAudio = false;
+      this.beatAnchorTime = performance.now() / 1000;
+      this.beatAnchorBeat = 0;
+      this.nextStep64 = 0;
       this.lastWholeBeat = -1;
       this.beatPulse = 0;
-      this.countInEndBeat = -1; // Post-Shun-Goku-Satsu 4-beat count-in!
+      this.countInEndBeat = -1;
       this.lastCountBeat = -1;
-      this.wavePopTimer = 0;    // Non-blocking gift pop for ranks 0-3!
+      this.wavePopTimer = 0;
       this.lastHitTime = 0;
 
       // Camera & FX
@@ -2290,8 +2296,93 @@
 
       this._onResize();
       this._syncHUD();
+      this._resetClock(0, RANKS[0].bpm);
       this.lastFrame = performance.now();
       requestAnimationFrame((n) => this._loop(n));
+    }
+
+    _isAudioClock() {
+      return !!(this.audio.ctx && this.audio.ctx.state === 'running');
+    }
+
+    _nowSec() {
+      return this._isAudioClock() ? this.audio.ctx.currentTime : performance.now() / 1000;
+    }
+
+    _resetClock(startBeat = 0, bpm = RANKS[this.rankIndex].bpm) {
+      this.clockIsAudio = this._isAudioClock();
+      this.beatAnchorTime = this._nowSec();
+      this.beatAnchorBeat = startBeat;
+      this.currentBpm = bpm;
+      this.pendingBpm = null;
+      this.songBeat = startBeat;
+      this.nextStep64 = Math.floor(startBeat * 4);
+      this.lastWholeBeat = Math.floor(startBeat) - 1;
+    }
+
+    _queueRankBpm() {
+      const target = RANKS[this.rankIndex].bpm;
+      if (target !== this.currentBpm) {
+        this.pendingBpm = target;
+      } else {
+        this.pendingBpm = null;
+      }
+    }
+
+    _pumpAudioClock() {
+      if (this.mode !== 'playing' && this.mode !== 'title') return;
+
+      // Seamless handoff once AudioContext transitions suspended -> running
+      const isAud = this._isAudioClock();
+      if (isAud !== this.clockIsAudio) {
+        this.beatAnchorBeat = this.songBeat;
+        this.beatAnchorTime = isAud ? this.audio.ctx.currentTime : performance.now() / 1000;
+        this.clockIsAudio = isAud;
+        this.nextStep64 = Math.ceil(this.songBeat * 4);
+      }
+
+      const now = this._nowSec();
+      // Guard against background-tab time jumps
+      const elapsed = now - this.beatAnchorTime;
+      if (elapsed < -0.5 || elapsed > 1.2) {
+        this.beatAnchorBeat = this.songBeat;
+        this.beatAnchorTime = now;
+        this.nextStep64 = Math.ceil(this.songBeat * 4);
+      }
+
+      // Schedule all upcoming 16th-note events within 160ms lookahead on hardware clock!
+      const LOOKAHEAD = 0.16;
+      let guard = 0;
+      while (guard++ < 32) {
+        const stepBeat = this.nextStep64 / 4;
+        const stepTime = this.beatAnchorTime + (stepBeat - this.beatAnchorBeat) * (60 / this.currentBpm);
+        if (stepTime > now + LOOKAHEAD) break;
+
+        // Discrete BPM switch EXACTLY on the next quarter-note kick (ZERO mid-beat slur!)
+        if (this.pendingBpm !== null && this.nextStep64 % 4 === 0) {
+          this.beatAnchorBeat = stepBeat;
+          this.beatAnchorTime = stepTime;
+          this.currentBpm = this.pendingBpm;
+          this.pendingBpm = null;
+        }
+
+        if (this.clockIsAudio && stepTime >= now - 0.04) {
+          const when = Math.max(now, stepTime);
+          const rankForAudio = this.mode === 'title' ? 0 : this.rankIndex;
+          this.audio.playStepAt(this.nextStep64 % 64, when, rankForAudio, this.currentBpm, this.mode === 'title');
+
+          if (this.mode === 'playing' && this.nextStep64 % 4 === 0 && this.countInEndBeat > 0) {
+            const wb = this.nextStep64 / 4;
+            if (wb < this.countInEndBeat) {
+              this.audio.playCountTickAt(when, wb === Math.round(this.countInEndBeat) - 1);
+            }
+          }
+        }
+        this.nextStep64++;
+      }
+
+      // Derive exact visual songBeat from the SAME clock that drives the speakers!
+      this.songBeat = this.beatAnchorBeat + (now - this.beatAnchorTime) * (this.currentBpm / 60);
     }
 
     _makePlayer() {
@@ -2324,9 +2415,10 @@
       this.lives = MAX_LIVES; this.balanceWarns = 0; this.balanceDecayBeats = 0;
       this.hintsHidden = false; this.gameOverTimer = 0; this.pendingRankUp = false;
 
-      this.songBeat = 0; this.currentBpm = RANKS[0].bpm;
-      this.lastStep64 = -1; this.lastWholeBeat = -1; this.beatPulse = 0;
-      this.countInEndBeat = -1; this.lastCountBeat = -1;
+      this._resetClock(0, RANKS[0].bpm);
+      this.beatPulse = 0;
+      this.countInEndBeat = 4.0; // Crisp 4-beat count-in right into Bar 2 Beat 1!
+      this.lastCountBeat = -1;
       this.wavePopTimer = 0; this.lastHitTime = 0;
       this.audio.setDuck(1.0);
 
@@ -2351,8 +2443,8 @@
       document.querySelectorAll('#lives-wrap .life-icon').forEach((el) => el.classList.remove('lost', 'pop'));
       this._syncHUD();
 
-      // Spawn opening beat-synced wave! (First toy lands neatly on beat 3.0)
-      this._spawnWave(3.0);
+      // Spawn opening wave landing EXACTLY on Bar 2 Beat 1 (beat 4.0 — strong downbeat!)
+      this._spawnWave(4.0);
     }
 
     _getMultiplier() {
@@ -2594,6 +2686,7 @@
         this.audio.playWhiff();
         this._spawnDust(this.player.x + dir * 22, GROUND_Y, 6);
         this._spawnPopup(this.player.x, GROUND_Y - 180, 'おっとっと！', '#d97a26', 24);
+        this._queueRankBpm();
         this._syncHUD(false, prevR > 0 ? 'rank-down' : null);
         return;
       }
@@ -2718,14 +2811,15 @@
             // ONLY in むそう: TRIGGER EPIC 瞬獄殺 FINISHER!!
             this._startFinisher(true);
           } else {
-            // Ranks 0-3: ZERO tempo break! Pop hovering wrapped toys & spawn next wave on exact integer 表拍!
+            // Ranks 0-3: ZERO tempo break! Pop hovering wrapped toys & phrase next wave on beat 1 or 3!
             this.wavePopTimer = 0.34;
-            const nextBeat = Math.ceil(this.songBeat) + 2.0;
+            const nextBeat = Math.ceil(this.songBeat / 2) * 2 + 2.0;
             this._spawnWave(nextBeat);
           }
         }
       }
 
+      this._queueRankBpm();
       this._syncHUD(true, rankAnim);
     }
 
@@ -2833,10 +2927,8 @@
         this.player.facing = 1;
         this.player.x = 0;
         this.player.targetX = 0;
-        // Exact musical bar-1 downbeat reset so melody, kick, rings, and next wave NEVER drift!
-        this.songBeat = 0;
-        this.lastStep64 = -1;
-        this.lastWholeBeat = -1;
+        // Exact musical bar-1 downbeat reset so melody, kick, rings, and next wave lock sample-accurately!
+        this._resetClock(0, RANKS[this.rankIndex].bpm);
         this.countInEndBeat = 4.0;
         this.lastCountBeat = -1;
         this._spawnWave(4.0);
@@ -2897,8 +2989,9 @@
       }
       this.wrapped = [];
 
-      // Clear active enemies & re-launch a fresh calm wave so you NEVER eat unfair chain-hits!
+      // Clear active enemies & re-launch a fresh calm wave on a strong bar beat so you NEVER eat unfair chain-hits!
       this.enemies = [];
+      this._queueRankBpm();
       this._syncHUD(false, prevR > 0 ? 'rank-down' : null);
 
       if (this.lives <= 0) {
@@ -2919,7 +3012,7 @@
         }, 700);
         setTimeout(() => { this.retryBtn.disabled = false; }, 1180);
       } else {
-        this._spawnWave(Math.ceil(this.songBeat) + 3.0);
+        this._spawnWave(Math.ceil(this.songBeat / 2) * 2 + 2.0);
       }
     }
 
@@ -2979,21 +3072,12 @@
     _update(rawDt) {
       if (this.mode === 'gameover') this.gameOverTimer += rawDt;
 
-      // Smoothly ramp BPM to current rank!
-      const targetBpm = this.mode === 'title' ? 96 : RANKS[this.rankIndex].bpm;
-      this.currentBpm = lerp(this.currentBpm, targetBpm, clamp(rawDt * 4.5, 0, 1));
+      // Pump hardware-locked lookahead audio clock & derive exact visual songBeat!
+      const prevBeat = this.songBeat;
+      this._pumpAudioClock();
+      const dBeat = Math.max(0, this.songBeat - prevBeat);
 
-      // Advance musical clock
-      const dBeat = (this.currentBpm / 60) * rawDt;
       if (this.mode === 'playing' || this.mode === 'title') {
-        this.songBeat += dBeat;
-        const step64 = Math.floor(this.songBeat * 4);
-        if (step64 !== this.lastStep64) {
-          this.lastStep64 = step64;
-          if (this.mode === 'playing' || this.mode === 'title') {
-            this.audio.playStep(step64 % 64, this.rankIndex, this.currentBpm, this.mode === 'title');
-          }
-        }
         const wholeBeat = Math.floor(this.songBeat);
         if (wholeBeat !== this.lastWholeBeat) {
           this.lastWholeBeat = wholeBeat;
@@ -3001,9 +3085,8 @@
           if (this.mode === 'playing') {
             this.rankCard.classList.add('beat-bump');
             setTimeout(() => this.rankCard.classList.remove('beat-bump'), 95);
-            // Crisp count-in woodblock ticks after むそう 瞬獄殺! (0=♪, 1="3", 2="2", 3="1", 4="GO!")
-            if (this.countInEndBeat > 0 && wholeBeat < this.countInEndBeat) {
-              this.audio.playCountTick(wholeBeat === 3);
+            // Visual count-in synced to hardware-scheduled woodblock ticks!
+            if (this.countInEndBeat > 0 && wholeBeat >= 0 && wholeBeat < this.countInEndBeat) {
               const label = wholeBeat === 0 ? 'READY' : String(4 - wholeBeat);
               this._spawnPopup(0, GROUND_Y - 225, label, wholeBeat === 3 ? '#ff6b5c' : '#e69500', wholeBeat === 3 ? 46 : 38);
             } else if (this.countInEndBeat > 0 && wholeBeat === Math.round(this.countInEndBeat)) {
@@ -3102,80 +3185,84 @@
         return;
       }
 
-      // Hitstop holds slash apex!
-      if (this.hitstop > 0) {
+      // Hitstop holds hero lunge & slash spark ONLY — enemies keep sliding cleanly on the beat clock!
+      const inHitstop = this.hitstop > 0;
+      if (inHitstop) {
         this.hitstop -= rawDt;
-        return;
       }
 
-      // Non-blocking wave gift pop (Ranks 0-3!) so groove never breaks!
-      if (this.wavePopTimer > 0) {
-        this.wavePopTimer -= rawDt;
-        if (this.wavePopTimer <= 0) {
-          this._popWrappedIntoGifts(false);
+      if (!inHitstop) {
+        // Non-blocking wave gift pop (Ranks 0-3!) so groove never breaks!
+        if (this.wavePopTimer > 0) {
+          this.wavePopTimer -= rawDt;
+          if (this.wavePopTimer <= 0) {
+            this._popWrappedIntoGifts(false);
+          }
+        }
+
+        // Wrapped toys leap up in a clean arc to their own non-overlapping slot & hover gently!
+        for (const w of this.wrapped) {
+          w.wrapAnim = Math.min(1, w.wrapAnim + rawDt * 6.5);
+          w.scaleX = lerp(w.scaleX, 1, clamp(rawDt * 10, 0, 1));
+          w.scaleY = lerp(w.scaleY, 1, clamp(rawDt * 10, 0, 1));
+          const slot = WRAP_SLOTS[w.wrapSlotIdx >= 0 ? w.wrapSlotIdx : 0];
+          if (w.wrapFlight !== undefined && w.wrapFlight < 1) {
+            w.wrapFlight = Math.min(1, w.wrapFlight + rawDt * 3.9);
+            const ft = easeOutCubic(w.wrapFlight);
+            w.x = lerp(w.wrapStartX, slot.x, ft);
+            w.wrapY = lerp(w.wrapStartY, slot.y, ft) - Math.sin(w.wrapFlight * Math.PI) * 95;
+            w.wobble = (1 - w.wrapFlight) * (w.wrapFacing * 0.65);
+          } else {
+            w.x = lerp(w.x, slot.x, clamp(rawDt * 8, 0, 1));
+            w.wrapY = slot.y + Math.sin(this.time * 4.5 + w.animPhase) * 6;
+            w.wobble = 0;
+          }
+        }
+
+        // Decay balance warning cleanly if player stays calm for 3 beats
+        if (this.balanceWarns > 0) {
+          this.balanceDecayBeats -= dBeat;
+          if (this.balanceDecayBeats <= 0) {
+            this.balanceWarns = 0;
+            this._syncHUD();
+          }
+        }
+
+        // Update player squash/stretch & state
+        const p = this.player;
+        p.stateTimer += rawDt;
+        p.scaleX = lerp(p.scaleX, 1, clamp(rawDt * 12, 0, 1));
+        p.scaleY = lerp(p.scaleY, 1, clamp(rawDt * 12, 0, 1));
+        p.x = lerp(p.x, p.targetX, clamp(rawDt * 7, 0, 1));
+        const wantCape = this.rankIndex >= 4 ? 1.0 : this.rankIndex >= 3 ? 0.72 : this.rankIndex >= 2 ? 0.42 : 0;
+        p.capeAmount = lerp(p.capeAmount, wantCape, clamp(rawDt * 8, 0, 1));
+
+        if (p.state === 'waddle') {
+          p.walkPhase += rawDt * (7.5 + this.rankIndex * 2.2);
+          p.tilt = Math.sin(p.walkPhase) * 0.08;
+          p.yOffset = -Math.abs(Math.sin(p.walkPhase)) * 6;
+        } else if (p.state === 'slash') {
+          p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 14, 0, 1));
+          p.tilt = lerp(p.tilt, p.facing * 0.05, clamp(rawDt * 8, 0, 1));
+          if (p.stateTimer >= (this.rankIndex >= 3 ? 0.16 : 0.22)) {
+            p.state = 'waddle'; p.stateTimer = 0; p.tilt = 0;
+          }
+        } else if (p.state === 'whiff') {
+          p.tilt = p.facing * (0.28 + Math.sin(p.stateTimer * 30) * 0.15);
+          if (p.stateTimer >= 0.24) {
+            p.state = 'waddle'; p.stateTimer = 0; p.tilt = 0;
+          }
+        } else if (p.state === 'hurt') {
+          if (p.stateTimer < 0.14) p.yOffset = lerp(p.yOffset, -26, clamp(rawDt * 18, 0, 1));
+          else p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 22, 0, 1));
+          if (this.mode === 'playing' && p.stateTimer >= 0.72) {
+            p.state = 'waddle'; p.stateTimer = 0; p.yOffset = 0; p.tilt = 0; p.facing = 1;
+            p.scaleX = 0.88; p.scaleY = 1.15;
+          }
         }
       }
 
-      // Wrapped toys leap up in a clean arc to their own non-overlapping slot & hover gently!
-      for (const w of this.wrapped) {
-        w.wrapAnim = Math.min(1, w.wrapAnim + rawDt * 6.5);
-        w.scaleX = lerp(w.scaleX, 1, clamp(rawDt * 10, 0, 1));
-        w.scaleY = lerp(w.scaleY, 1, clamp(rawDt * 10, 0, 1));
-        const slot = WRAP_SLOTS[w.wrapSlotIdx >= 0 ? w.wrapSlotIdx : 0];
-        if (w.wrapFlight !== undefined && w.wrapFlight < 1) {
-          w.wrapFlight = Math.min(1, w.wrapFlight + rawDt * 3.9);
-          const ft = easeOutCubic(w.wrapFlight);
-          w.x = lerp(w.wrapStartX, slot.x, ft);
-          w.wrapY = lerp(w.wrapStartY, slot.y, ft) - Math.sin(w.wrapFlight * Math.PI) * 95;
-          w.wobble = (1 - w.wrapFlight) * (w.wrapFacing * 0.65);
-        } else {
-          w.x = lerp(w.x, slot.x, clamp(rawDt * 8, 0, 1));
-          w.wrapY = slot.y + Math.sin(this.time * 4.5 + w.animPhase) * 6;
-          w.wobble = 0;
-        }
-      }
-
-      // Decay balance warning cleanly if player stays calm for 3 beats
-      if (this.balanceWarns > 0) {
-        this.balanceDecayBeats -= dBeat;
-        if (this.balanceDecayBeats <= 0) {
-          this.balanceWarns = 0;
-          this._syncHUD();
-        }
-      }
-
-      // Update player squash/stretch & state
       const p = this.player;
-      p.stateTimer += rawDt;
-      p.scaleX = lerp(p.scaleX, 1, clamp(rawDt * 12, 0, 1));
-      p.scaleY = lerp(p.scaleY, 1, clamp(rawDt * 12, 0, 1));
-      p.x = lerp(p.x, p.targetX, clamp(rawDt * 7, 0, 1));
-      const wantCape = this.rankIndex >= 4 ? 1.0 : this.rankIndex >= 3 ? 0.72 : this.rankIndex >= 2 ? 0.42 : 0;
-      p.capeAmount = lerp(p.capeAmount, wantCape, clamp(rawDt * 8, 0, 1));
-
-      if (p.state === 'waddle') {
-        p.walkPhase += rawDt * (7.5 + this.rankIndex * 2.2);
-        p.tilt = Math.sin(p.walkPhase) * 0.08;
-        p.yOffset = -Math.abs(Math.sin(p.walkPhase)) * 6;
-      } else if (p.state === 'slash') {
-        p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 14, 0, 1));
-        p.tilt = lerp(p.tilt, p.facing * 0.05, clamp(rawDt * 8, 0, 1));
-        if (p.stateTimer >= (this.rankIndex >= 3 ? 0.16 : 0.22)) {
-          p.state = 'waddle'; p.stateTimer = 0; p.tilt = 0;
-        }
-      } else if (p.state === 'whiff') {
-        p.tilt = p.facing * (0.28 + Math.sin(p.stateTimer * 30) * 0.15);
-        if (p.stateTimer >= 0.24) {
-          p.state = 'waddle'; p.stateTimer = 0; p.tilt = 0;
-        }
-      } else if (p.state === 'hurt') {
-        if (p.stateTimer < 0.14) p.yOffset = lerp(p.yOffset, -26, clamp(rawDt * 18, 0, 1));
-        else p.yOffset = lerp(p.yOffset, 0, clamp(rawDt * 22, 0, 1));
-        if (this.mode === 'playing' && p.stateTimer >= 0.72) {
-          p.state = 'waddle'; p.stateTimer = 0; p.yOffset = 0; p.tilt = 0; p.facing = 1;
-          p.scaleX = 0.88; p.scaleY = 1.15;
-        }
-      }
 
       // Update approaching enemies locked tightly to songBeat!
       if (this.mode === 'playing' && p.state !== 'hurt') {
