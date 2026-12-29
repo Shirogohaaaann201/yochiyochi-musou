@@ -1,0 +1,32 @@
+{
+  "name": "よちよち無双 v2",
+  "short_name": "よちよち無双",
+  "description": "1〜2歳児がおもちゃ相手に無駄にスタイリッシュな片付けを決めるリズムアクション",
+  "lang": "ja",
+  "start_url": "./v2.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#fff9ef",
+  "theme_color": "#ff8c7a",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

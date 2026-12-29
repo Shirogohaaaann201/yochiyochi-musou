@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="よちよち無双">
+<meta name="theme-color" content="#ff8c7a">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <title>よちよち無双 v2（全部盛り試作）</title>
 <style>
   /* Yuji Boku (佑字 朴) Regular 400 — Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
@@ -361,7 +367,7 @@
   }
 
   .title-block {
-    margin-top: clamp(6px, 2.6vh, 30px);
+    margin-top: clamp(20px, 7vh, 72px);
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -371,7 +377,7 @@
   .title-main {
     margin: 0;
     font-family: var(--font-brush);
-    font-size: clamp(38px, 7.6vw, 72px);
+    font-size: clamp(46px, 9.2vw, 94px);
     font-weight: 400;
     line-height: 1.02;
     letter-spacing: 0.03em;
@@ -380,12 +386,12 @@
     justify-content: center;
     gap: 2px;
     position: relative;
-    padding: 0 8px 6px;
+    padding: 0 10px 7px;
   }
   .logo-yochi {
     display: inline-block;
     color: #ff6e5d;
-    -webkit-text-stroke: 7px #fff;
+    -webkit-text-stroke: 8px #fff;
     paint-order: stroke fill;
     text-shadow: 0 6px 0 rgba(93, 69, 62, 0.14), 0 10px 20px rgba(93, 69, 62, 0.14);
     transform: rotate(-2deg);
@@ -394,7 +400,7 @@
     display: inline-block;
     font-size: 1.16em;
     color: #4f2624;
-    -webkit-text-stroke: 7px #fff8e8;
+    -webkit-text-stroke: 8px #fff8e8;
     paint-order: stroke fill;
     text-shadow: 0 6px 0 rgba(224, 90, 74, 0.32), 0 10px 22px rgba(79, 38, 36, 0.2);
     transform: rotate(1.5deg) translateY(-1px);
@@ -480,10 +486,10 @@
   }
 
   @media (max-height: 500px) {
-    .title-block { margin-top: 2px; }
-    .title-main { font-size: clamp(30px, 6.2vw, 44px); padding-bottom: 4px; }
-    .logo-yochi, .logo-musou { -webkit-text-stroke-width: 5px; }
-    .logo-slash { height: 9px; }
+    .title-block { margin-top: clamp(6px, 4.5vh, 26px); }
+    .title-main { font-size: clamp(36px, 16vh, 70px); padding-bottom: 5px; }
+    .logo-yochi, .logo-musou { -webkit-text-stroke-width: 6px; }
+    .logo-slash { height: 10px; }
     .title-cta-area { margin-bottom: 2px; gap: 3px; }
     .title-cta-row { gap: 8px; flex-wrap: nowrap; }
     .title-cta-area .btn-primary { font-size: 16px; padding: 5px 28px; box-shadow: 0 3px 0 var(--ink), 0 6px 12px rgba(93, 69, 62, 0.2); }
@@ -553,6 +559,8 @@
   }
   @media (orientation: portrait) and (max-width: 720px) {
     #rotate-hint { display: inline-flex; align-items: center; gap: 6px; bottom: max(48px, calc(env(safe-area-inset-bottom) + 42px)); }
+    .title-block { margin-top: clamp(28px, 8vh, 88px); }
+    .title-main { font-size: clamp(48px, 12.2vw, 84px); }
     .title-cta-area { margin-bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)); }
     .title-cta-row {
       display: grid;
@@ -2775,9 +2783,11 @@
       this.lastFinishWord = null;
       this.currentShogo = 'よちよち剣士';
 
-      // Title screen mini Shun Goku Satsu demo timer
+      // Title screen mini Shun Goku Satsu demo timer & safe camera lift (keeps shoes clear of buttons on Chrome/Safari!)
       this.titleDemoCooldown = 2.1;
       this.titleDemo = null;
+      this.titleCtaEl = document.querySelector('#title-overlay .title-cta-area');
+      this.titleLiftY = 0;
       document.body.className = 'mode-title';
 
       initLivesIcons();
@@ -4207,9 +4217,22 @@
       ctx.save();
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
+      // Safe title-screen camera lift: keeps toddler's shoes clear of #start-btn even when Chrome/Safari bars shrink height!
+      let targetLift = 0;
+      if (this.mode === 'title' && this.titleCtaEl) {
+        const rect = this.titleCtaEl.getBoundingClientRect();
+        if (rect.height > 0) {
+          const baseGroundY = this.cssH * 0.5 + (GROUND_Y - LOGICAL_H * 0.5) * this.viewScale;
+          targetLift = clamp(baseGroundY - (rect.top - 8), 0, Math.min(this.cssH * 0.26, 92));
+        }
+      }
+      this.titleLiftY = Math.abs(this.titleLiftY - targetLift) < 0.4
+        ? targetLift
+        : lerp(this.titleLiftY, targetLift, this.mode === 'title' ? 0.28 : 0.16);
+
       const sx = (Math.random() - 0.5) * this.shakeMag * 2;
       const sy = (Math.random() - 0.5) * this.shakeMag * 1.4;
-      ctx.translate(this.cssW * 0.5 + sx, this.cssH * 0.5 + sy);
+      ctx.translate(this.cssW * 0.5 + sx, this.cssH * 0.5 - this.titleLiftY + sy);
       ctx.rotate(this.camTilt);
       ctx.scale(this.viewScale * this.camZoom, this.viewScale * this.camZoom);
       ctx.translate(-this.camPanX, -(LOGICAL_H * 0.5));
@@ -4217,7 +4240,7 @@
       const beatFrac = this.songBeat - Math.floor(this.songBeat);
 
       // 1) Pastel nursery background + beat bounce + equalizer + finisher midnight wash
-      drawNurseryBackground(ctx, this.halfVisW + 180, this.topVisY - 120, this.botVisY + 120, this.scrollX, this.time, this.beatPulse, this.rankIndex, this.finishDark);
+      drawNurseryBackground(ctx, this.halfVisW + 180, this.topVisY - 240, this.botVisY + 260, this.scrollX, this.time, this.beatPulse, this.rankIndex, this.finishDark);
 
       // 2) Beat Target Rings on floor during gameplay (stable around center!)
       if (this.mode === 'playing') {
@@ -4440,6 +4463,11 @@
   window.addEventListener('DOMContentLoaded', () => {
     window.__yochiyochiV2 = new GameV2();
   });
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
 })();
 </script>
 </body>
