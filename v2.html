@@ -1264,15 +1264,23 @@
         this.ctx = new AC();
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : 0.72;
+        // Soft limiter/compressor so rich disco FEVER layers + SFX stay punchy without clipping!
+        this.comp = this.ctx.createDynamicsCompressor();
+        this.comp.threshold.value = -9;
+        this.comp.knee.value = 12;
+        this.comp.ratio.value = 6;
+        this.comp.attack.value = 0.004;
+        this.comp.release.value = 0.12;
+        this.comp.connect(this.master);
         this.master.connect(this.ctx.destination);
 
         this.bgmBus = this.ctx.createGain();
         this.bgmBus.gain.value = 0.68;
-        this.bgmBus.connect(this.master);
+        this.bgmBus.connect(this.comp);
 
         this.sfxBus = this.ctx.createGain();
         this.sfxBus.gain.value = 0.92;
-        this.sfxBus.connect(this.master);
+        this.sfxBus.connect(this.comp);
 
         this.noiseBuf = this._makeNoise(0.6);
       }
@@ -1316,90 +1324,141 @@
       const bar = Math.floor(step64 / 16) % 4;
       const s = step64 % 16;
       const layer = isTitle ? 0 : rankIndex;
+      const isDisco = layer >= 5;
 
-      // ---- Layer 0: Cute toy-chiptune lead melody (with clear downbeat accents!) ----
+      // ---- Layer 0-4: Cute toy-chiptune lead / Layer 5 (FEVER): Luscious detuned DISCO BRASS-SYNTH lead! ----
       const m = MELODY[step64 % 64];
       if (m !== null) {
-        const o = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        o.type = layer === 0 ? 'triangle' : 'square';
-        o.frequency.setValueAtTime(midiToHz(m), t);
         const accent = s === 0 ? 1.28 : (s % 4 === 0 ? 1.14 : 0.88);
-        const peak = (layer === 0 ? 0.125 : 0.088 + layer * 0.01) * accent;
-        const filt = this.ctx.createBiquadFilter();
-        filt.type = 'lowpass';
-        filt.frequency.value = layer === 0 ? 2800 : 1850 + layer * 900;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.linearRampToValueAtTime(peak, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * (layer >= 3 ? 1.55 : 1.75));
-        o.connect(filt); filt.connect(g); g.connect(this.bgmBus);
-        o.start(t); o.stop(t + stepDur * 1.9);
+        if (isDisco) {
+          // Detuned stereo-feel disco brass-saw pair with bright filter envelope ("パーン!")
+          const filt = this.ctx.createBiquadFilter();
+          filt.type = 'lowpass';
+          filt.Q.value = 2.2;
+          filt.frequency.setValueAtTime(1900, t);
+          filt.frequency.exponentialRampToValueAtTime(5200, t + 0.018);
+          filt.frequency.exponentialRampToValueAtTime(2400, t + stepDur * 1.5);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(0.072 * accent, t + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.65);
+          filt.connect(g); g.connect(this.bgmBus);
+          [-9, 9].forEach((cents) => {
+            const o = this.ctx.createOscillator();
+            o.type = 'sawtooth';
+            o.frequency.setValueAtTime(midiToHz(m), t);
+            o.detune.setValueAtTime(cents, t);
+            o.connect(filt);
+            o.start(t); o.stop(t + stepDur * 1.8);
+          });
+          // Sparkling +1 octave disco string/synth bell double!
+          const os = this.ctx.createOscillator();
+          const gs = this.ctx.createGain();
+          os.type = 'triangle';
+          os.frequency.setValueAtTime(midiToHz(m + 12), t);
+          gs.gain.setValueAtTime(0.0001, t);
+          gs.gain.linearRampToValueAtTime(0.055 * accent, t + 0.01);
+          gs.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.45);
+          os.connect(gs); gs.connect(this.bgmBus);
+          os.start(t); os.stop(t + stepDur * 1.6);
+        } else {
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = layer === 0 ? 'triangle' : 'square';
+          o.frequency.setValueAtTime(midiToHz(m), t);
+          const peak = (layer === 0 ? 0.125 : 0.088 + layer * 0.01) * accent;
+          const filt = this.ctx.createBiquadFilter();
+          filt.type = 'lowpass';
+          filt.frequency.value = layer === 0 ? 2800 : 1850 + layer * 900;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(peak, t + 0.005);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * (layer >= 3 ? 1.55 : 1.75));
+          o.connect(filt); filt.connect(g); g.connect(this.bgmBus);
+          o.start(t); o.stop(t + stepDur * 1.9);
 
-        // Rank 4 (むそう): screaming joyful +1 octave chip double lead!
-        if (layer >= 4) {
-          const o2 = this.ctx.createOscillator();
-          const g2 = this.ctx.createGain();
-          o2.type = 'sawtooth';
-          o2.frequency.setValueAtTime(midiToHz(m + 12), t);
-          const f2 = this.ctx.createBiquadFilter();
-          f2.type = 'lowpass';
-          f2.frequency.value = 3400;
-          g2.gain.setValueAtTime(0.0001, t);
-          g2.gain.linearRampToValueAtTime(0.052 * accent, t + 0.004);
-          g2.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.25);
-          o2.connect(f2); f2.connect(g2); g2.connect(this.bgmBus);
-          o2.start(t); o2.stop(t + stepDur * 1.4);
+          // Rank 4 (むそう): screaming joyful +1 octave chip double lead!
+          if (layer >= 4) {
+            const o2 = this.ctx.createOscillator();
+            const g2 = this.ctx.createGain();
+            o2.type = 'sawtooth';
+            o2.frequency.setValueAtTime(midiToHz(m + 12), t);
+            const f2 = this.ctx.createBiquadFilter();
+            f2.type = 'lowpass';
+            f2.frequency.value = 3400;
+            g2.gain.setValueAtTime(0.0001, t);
+            g2.gain.linearRampToValueAtTime(0.052 * accent, t + 0.004);
+            g2.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.25);
+            o2.connect(f2); f2.connect(g2); g2.connect(this.bgmBus);
+            o2.start(t); o2.stop(t + stepDur * 1.4);
+          }
         }
       }
 
-      // ---- ALWAYS-ON 4-ON-THE-FLOOR KICK (0, 4, 8, 12) — crystal-clear "1・2・3・4"! ----
-      // NO syncopated kick on s===10 so 表拍 stays unmistakable at every rank!
+      // ---- ALWAYS-ON 4-ON-THE-FLOOR KICK (0, 4, 8, 12) — punchy disco thump in FEVER! ----
       if (s % 4 === 0) {
         const ko = this.ctx.createOscillator();
         const kg = this.ctx.createGain();
         ko.type = 'sine';
         const isOne = s === 0;
-        const startF = layer >= 4 ? 178 : layer >= 2 ? 148 : 132;
-        const endF = layer >= 4 ? 42 : layer >= 2 ? 48 : 54;
-        ko.frequency.setValueAtTime(startF + (isOne ? 16 : 0), t);
-        ko.frequency.exponentialRampToValueAtTime(endF, t + (layer >= 4 ? 0.11 : 0.085));
-        const kVol = (layer === 0 ? 0.24 : layer === 1 ? 0.3 : layer === 2 ? 0.38 : layer === 3 ? 0.44 : 0.56) * (isOne ? 1.15 : 1.0);
+        const startF = isDisco ? 198 : layer >= 4 ? 178 : layer >= 2 ? 148 : 132;
+        const endF = isDisco ? 44 : layer >= 4 ? 42 : layer >= 2 ? 48 : 54;
+        ko.frequency.setValueAtTime(startF + (isOne ? 18 : 0), t);
+        ko.frequency.exponentialRampToValueAtTime(endF, t + (isDisco ? 0.125 : layer >= 4 ? 0.11 : 0.085));
+        const kVol = (isDisco ? 0.62 : layer === 0 ? 0.24 : layer === 1 ? 0.3 : layer === 2 ? 0.38 : layer === 3 ? 0.44 : 0.56) * (isOne ? 1.12 : 1.0);
         kg.gain.setValueAtTime(kVol, t);
-        kg.gain.exponentialRampToValueAtTime(0.0001, t + (layer >= 4 ? 0.18 : 0.12));
+        kg.gain.exponentialRampToValueAtTime(0.0001, t + (isDisco ? 0.2 : layer >= 4 ? 0.18 : 0.12));
         ko.connect(kg); kg.connect(this.bgmBus);
-        ko.start(t); ko.stop(t + 0.2);
+        ko.start(t); ko.stop(t + 0.22);
 
-        // Subtle crisp toy bell tick on beat 1 (bar downbeat!) so you always feel the 4-beat bar!
+        // Bar-1 chime: upgraded to glittering twin-bell disco chime in FEVER!
         if (isOne) {
-          const bo = this.ctx.createOscillator();
-          const bg = this.ctx.createGain();
-          bo.type = 'triangle';
-          bo.frequency.setValueAtTime(layer >= 2 ? 1046.5 : 880, t);
-          bg.gain.setValueAtTime(0.06, t);
-          bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-          bo.connect(bg); bg.connect(this.bgmBus);
-          bo.start(t); bo.stop(t + 0.1);
+          (isDisco ? [1046.5, 1568] : [layer >= 2 ? 1046.5 : 880]).forEach((bf, bi) => {
+            const bo = this.ctx.createOscillator();
+            const bg = this.ctx.createGain();
+            bo.type = isDisco ? 'sine' : 'triangle';
+            bo.frequency.setValueAtTime(bf, t);
+            bg.gain.setValueAtTime(isDisco ? 0.068 / (bi + 1) : 0.06, t);
+            bg.gain.exponentialRampToValueAtTime(0.0001, t + (isDisco ? 0.24 : 0.09));
+            bo.connect(bg); bg.connect(this.bgmBus);
+            bo.start(t); bo.stop(t + (isDisco ? 0.26 : 0.1));
+          });
         }
       }
 
-      // ---- Backbeat Rim / Snare on 2 & 4 (steps 4, 12) from Rank 0 upward! ----
+      // ---- Backbeat Rim / Snare on 2 & 4 (steps 4, 12) — 3-tap DISCO HANDCLAP in FEVER! ----
       const snareHit = (s === 4 || s === 12) || (layer >= 4 && bar === 3 && (s === 14 || s === 15));
       if (snareHit) {
-        const sn = this.ctx.createBufferSource();
-        sn.buffer = this.noiseBuf;
-        const bp = this.ctx.createBiquadFilter();
-        bp.type = 'bandpass';
-        bp.frequency.value = layer === 0 ? 2400 : layer >= 4 ? 2300 : 1950;
-        bp.Q.value = layer === 0 ? 1.8 : 0.9;
-        const sg = this.ctx.createGain();
-        const sVol = layer === 0 ? 0.095 : layer === 1 ? 0.13 : layer === 2 ? 0.18 : layer === 3 ? 0.22 : 0.28;
-        sg.gain.setValueAtTime(sVol, t);
-        sg.gain.exponentialRampToValueAtTime(0.0001, t + (layer === 0 ? 0.055 : 0.095));
-        sn.connect(bp); bp.connect(sg); sg.connect(this.bgmBus);
-        sn.start(t); sn.stop(t + 0.11);
+        if (isDisco && (s === 4 || s === 12)) {
+          // Layered multi-burst disco handclap ("パチン!")
+          [0, 0.011, 0.022].forEach((off, ci) => {
+            const cn = this.ctx.createBufferSource();
+            cn.buffer = this.noiseBuf;
+            const cbp = this.ctx.createBiquadFilter();
+            cbp.type = 'bandpass'; cbp.frequency.value = 1550 + ci * 220; cbp.Q.value = 1.4;
+            const cg = this.ctx.createGain();
+            const cPeak = ci === 2 ? 0.28 : 0.16;
+            cg.gain.setValueAtTime(cPeak, t + off);
+            cg.gain.exponentialRampToValueAtTime(0.0001, t + off + (ci === 2 ? 0.12 : 0.028));
+            cn.connect(cbp); cbp.connect(cg); cg.connect(this.bgmBus);
+            cn.start(t + off); cn.stop(t + off + 0.14);
+          });
+        } else {
+          const sn = this.ctx.createBufferSource();
+          sn.buffer = this.noiseBuf;
+          const bp = this.ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.value = layer === 0 ? 2400 : layer >= 4 ? 2300 : 1950;
+          bp.Q.value = layer === 0 ? 1.8 : 0.9;
+          const sg = this.ctx.createGain();
+          const sVol = layer === 0 ? 0.095 : layer === 1 ? 0.13 : layer === 2 ? 0.18 : layer === 3 ? 0.22 : 0.28;
+          sg.gain.setValueAtTime(sVol, t);
+          sg.gain.exponentialRampToValueAtTime(0.0001, t + (layer === 0 ? 0.055 : 0.095));
+          sn.connect(bp); bp.connect(sg); sg.connect(this.bgmBus);
+          sn.start(t); sn.stop(t + 0.11);
+        }
       }
 
-      // ---- Crisp Offbeat Hi-Hat (2, 6, 10, 14) = 裏拍 guide! (16th ticks at rank >= 3) ----
+      // ---- Crisp Offbeat Hi-Hat — classic sizzle OPEN HAT ("ツ・チィー!") in FEVER! ----
       const isOff8 = s % 4 === 2;
       const hatOn = layer >= 3 ? true : (layer >= 1 ? (s % 2 === 0) : isOff8);
       if (hatOn) {
@@ -1407,17 +1466,42 @@
         n.buffer = this.noiseBuf;
         const hp = this.ctx.createBiquadFilter();
         hp.type = 'highpass';
-        hp.frequency.value = isOff8 ? 8200 : 6200;
+        hp.frequency.value = isDisco ? (isOff8 ? 9200 : 7200) : (isOff8 ? 8200 : 6200);
         const hg = this.ctx.createGain();
-        const hVol = (layer === 0 ? 0.042 : isOff8 ? 0.088 : 0.036) * (layer >= 4 ? 1.25 : 1.0);
+        const hVol = isDisco
+          ? (isOff8 ? 0.15 : 0.048)
+          : (layer === 0 ? 0.042 : isOff8 ? 0.088 : 0.036) * (layer >= 4 ? 1.25 : 1.0);
+        const hDur = isDisco ? (isOff8 ? 0.14 : 0.026) : (isOff8 && layer >= 2 ? 0.068 : 0.03);
         hg.gain.setValueAtTime(hVol, t);
-        hg.gain.exponentialRampToValueAtTime(0.0001, t + (isOff8 && layer >= 2 ? 0.068 : 0.03));
+        hg.gain.exponentialRampToValueAtTime(0.0001, t + hDur);
         n.connect(hp); hp.connect(hg); hg.connect(this.bgmBus);
-        n.start(t); n.stop(t + 0.085);
+        n.start(t); n.stop(t + hDur + 0.02);
       }
 
-      // ---- Layer 1+ (たっち+): Bouncy triangle bass ----
-      if (layer >= 1 && (s % 8 === 0 || (layer >= 2 && s % 4 === 0))) {
+      // ---- Bass: Bouncy triangle (rank 1-4) / FUNKY OCTAVE-JUMP DISCO SLAP BASS (FEVER!) ----
+      if (isDisco) {
+        if (s % 2 === 0) {
+          const root = BASS_ROOTS[bar];
+          // Classic disco bass bounces LOW on downbeats and +1 OCTAVE on offbeats ("ベン！ボン！")
+          const isOct = s % 4 === 2;
+          const bOsc = this.ctx.createOscillator();
+          const bSub = this.ctx.createOscillator();
+          const bf = this.ctx.createBiquadFilter();
+          const bG = this.ctx.createGain();
+          bOsc.type = 'sawtooth'; bSub.type = 'triangle';
+          bOsc.frequency.setValueAtTime(midiToHz(root + (isOct ? 12 : 0)), t);
+          bSub.frequency.setValueAtTime(midiToHz(root + (isOct ? 12 : 0)), t);
+          bf.type = 'lowpass'; bf.Q.value = isOct ? 3.6 : 2.4;
+          bf.frequency.setValueAtTime(isOct ? 1950 : 1200, t);
+          bf.frequency.exponentialRampToValueAtTime(320, t + stepDur * 1.65);
+          bG.gain.setValueAtTime(0.0001, t);
+          bG.gain.linearRampToValueAtTime(isOct ? 0.22 : 0.26, t + 0.006);
+          bG.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.8);
+          bOsc.connect(bf); bSub.connect(bf); bf.connect(bG); bG.connect(this.bgmBus);
+          bOsc.start(t); bSub.start(t);
+          bOsc.stop(t + stepDur * 1.95); bSub.stop(t + stepDur * 1.95);
+        }
+      } else if (layer >= 1 && (s % 8 === 0 || (layer >= 2 && s % 4 === 0))) {
         const root = BASS_ROOTS[bar];
         const bOsc = this.ctx.createOscillator();
         const bG = this.ctx.createGain();
@@ -1430,67 +1514,73 @@
         bOsc.start(t); bOsc.stop(t + stepDur * 3.4);
       }
 
-      // ---- Layer 3 (はしれる+): Sparkling rapid 16th-note chiptune arpeggio! ----
-      if (layer >= 3) {
+      // ---- Chords: 16th chip arp (rank 3-4) / FUNKY DISCO ELECTRIC-PIANO CHORD STABS + shimmer arp (FEVER!) ----
+      if (isDisco) {
         const chord = CHORD_NOTES[bar];
-        const arpNote = chord[s % chord.length] + (layer >= 4 && s % 2 === 1 ? 12 : 0);
-        const ao = this.ctx.createOscillator();
-        const ag = this.ctx.createGain();
-        ao.type = 'square';
-        ao.frequency.setValueAtTime(midiToHz(arpNote), t);
-        const af = this.ctx.createBiquadFilter();
-        af.type = 'lowpass';
-        af.frequency.value = layer >= 4 ? 3600 : 2500;
-        ag.gain.setValueAtTime(0.0001, t);
-        ag.gain.linearRampToValueAtTime(layer >= 4 ? 0.068 : 0.048, t + 0.003);
-        ag.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 0.85);
-        ao.connect(af); af.connect(ag); ag.connect(this.bgmBus);
-        ao.start(t); ao.stop(t + stepDur * 0.95);
-      }
-
-      // ---- Layer 4 (むそう!!): Pumping offbeat sub-bass "ずんずん" overdrive! ----
-      if (layer >= 4 && s % 4 === 2) {
-        const root = BASS_ROOTS[bar];
-        const sub = this.ctx.createOscillator();
-        const sg = this.ctx.createGain();
-        sub.type = 'sawtooth';
-        sub.frequency.setValueAtTime(midiToHz(root), t);
-        const sf = this.ctx.createBiquadFilter();
-        sf.type = 'lowpass';
-        sf.frequency.setValueAtTime(layer >= 5 ? 820 : 640, t);
-        sf.frequency.exponentialRampToValueAtTime(160, t + stepDur * 1.6);
-        sg.gain.setValueAtTime(0.0001, t);
-        sg.gain.linearRampToValueAtTime(layer >= 5 ? 0.28 : 0.24, t + 0.008);
-        sg.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.7);
-        sub.connect(sf); sf.connect(sg); sg.connect(this.bgmBus);
-        sub.start(t); sub.stop(t + stepDur * 1.85);
-      }
-
-      // ---- Layer 5 (FEVER ちょーむそう!!): Shimmering octave chime sparkle + snappy extra clap! ----
-      if (layer >= 5) {
+        // Offbeat 3-note funk/disco chord stabs ("ジャッ！ジャッ！")
+        if (s % 4 === 2) {
+          const cf = this.ctx.createBiquadFilter();
+          cf.type = 'bandpass'; cf.frequency.value = 1850; cf.Q.value = 0.7;
+          const cg = this.ctx.createGain();
+          cg.gain.setValueAtTime(0.0001, t);
+          cg.gain.linearRampToValueAtTime(0.088, t + 0.006);
+          cg.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.45);
+          cf.connect(cg); cg.connect(this.bgmBus);
+          chord.slice(0, 3).forEach((cn) => {
+            const co = this.ctx.createOscillator();
+            co.type = 'sawtooth';
+            co.frequency.setValueAtTime(midiToHz(cn + 12), t);
+            co.connect(cf);
+            co.start(t); co.stop(t + stepDur * 1.6);
+          });
+        }
+        // High disco mirror-ball glockenspiel/string sparkle arpeggio on 8ths
         if (s % 2 === 0) {
-          const chord = CHORD_NOTES[bar];
           const topNote = chord[(s >> 1) % chord.length] + 24;
           const fo = this.ctx.createOscillator();
           const fg = this.ctx.createGain();
-          fo.type = 'triangle';
+          fo.type = 'sine';
           fo.frequency.setValueAtTime(midiToHz(topNote), t);
           fg.gain.setValueAtTime(0.0001, t);
-          fg.gain.linearRampToValueAtTime(0.06, t + 0.004);
-          fg.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.15);
+          fg.gain.linearRampToValueAtTime(0.048, t + 0.004);
+          fg.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.25);
           fo.connect(fg); fg.connect(this.bgmBus);
-          fo.start(t); fo.stop(t + stepDur * 1.25);
+          fo.start(t); fo.stop(t + stepDur * 1.4);
         }
-        if (s === 4 || s === 12) {
-          const cn = this.ctx.createBufferSource();
-          cn.buffer = this.noiseBuf;
-          const cbp = this.ctx.createBiquadFilter();
-          cbp.type = 'bandpass'; cbp.frequency.value = 1650; cbp.Q.value = 1.6;
-          const cg = this.ctx.createGain();
-          cg.gain.setValueAtTime(0.18, t);
-          cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
-          cn.connect(cbp); cbp.connect(cg); cg.connect(this.bgmBus);
-          cn.start(t); cn.stop(t + 0.075);
+      } else {
+        if (layer >= 3) {
+          const chord = CHORD_NOTES[bar];
+          const arpNote = chord[s % chord.length] + (layer >= 4 && s % 2 === 1 ? 12 : 0);
+          const ao = this.ctx.createOscillator();
+          const ag = this.ctx.createGain();
+          ao.type = 'square';
+          ao.frequency.setValueAtTime(midiToHz(arpNote), t);
+          const af = this.ctx.createBiquadFilter();
+          af.type = 'lowpass';
+          af.frequency.value = layer >= 4 ? 3600 : 2500;
+          ag.gain.setValueAtTime(0.0001, t);
+          ag.gain.linearRampToValueAtTime(layer >= 4 ? 0.068 : 0.048, t + 0.003);
+          ag.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 0.85);
+          ao.connect(af); af.connect(ag); ag.connect(this.bgmBus);
+          ao.start(t); ao.stop(t + stepDur * 0.95);
+        }
+
+        // ---- Layer 4 (むそう!!): Pumping offbeat sub-bass "ずんずん" overdrive! ----
+        if (layer >= 4 && s % 4 === 2) {
+          const root = BASS_ROOTS[bar];
+          const sub = this.ctx.createOscillator();
+          const sg = this.ctx.createGain();
+          sub.type = 'sawtooth';
+          sub.frequency.setValueAtTime(midiToHz(root), t);
+          const sf = this.ctx.createBiquadFilter();
+          sf.type = 'lowpass';
+          sf.frequency.setValueAtTime(640, t);
+          sf.frequency.exponentialRampToValueAtTime(160, t + stepDur * 1.6);
+          sg.gain.setValueAtTime(0.0001, t);
+          sg.gain.linearRampToValueAtTime(0.24, t + 0.008);
+          sg.gain.exponentialRampToValueAtTime(0.0001, t + stepDur * 1.7);
+          sub.connect(sf); sf.connect(sg); sg.connect(this.bgmBus);
+          sub.start(t); sub.stop(t + stepDur * 1.85);
         }
       }
     }
