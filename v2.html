@@ -7,6 +7,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>よちよち無双 v2（全部盛り試作）</title>
 <style>
+  /* Yuji Boku (佑字 朴) Regular 400 — Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+     License: SIL Open Font License 1.1 (see licenses/YujiBoku-OFL.txt)
+     Subset (39 chars from FINISH_CATALOG): ぁあいぅうえおかがくこさだちっつなねばぱぶぷぼぽまみむゃやんー完整済無終閃！？
+     To rebuild: update FINISH_CATALOG and run subset script with fontTools + brotli (see README.md). */
+  @font-face {
+    font-family: 'Yuji Boku';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url(data:font/woff2;base64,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) format('woff2');
+  }
+
   :root {
     --ink: #5d453e;
     --ink-soft: #856b62;
@@ -21,7 +33,7 @@
     --card: rgba(255, 250, 242, 0.98);
     --shadow: rgba(93, 69, 62, 0.16);
     --font-round: "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", "Kosugi Maru", "M PLUS Rounded 1c", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
-    --font-brush: "Yu Mincho", "Hiragino Mincho ProN", "HGS行書体", "HG正楷書体-PRO", "MS PMincho", Georgia, serif;
+    --font-brush: "Yuji Boku", "Yu Mincho", "Hiragino Mincho ProN", serif;
   }
 
   * {
@@ -508,6 +520,78 @@
     #rotate-hint { display: inline-flex; align-items: center; gap: 6px; bottom: max(48px, calc(env(safe-area-inset-bottom) + 42px)); }
     .title-cta-area { margin-bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)); }
   }
+  /* Hide rotate hint during active gameplay so playfield stays distraction-free! */
+  body.mode-playing #rotate-hint,
+  body.mode-finisher #rotate-hint { display: none !important; }
+
+  .shogo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: linear-gradient(90deg, #fff1c2, #ffd9df);
+    border: 2.5px solid #e08d6e;
+    color: #9e422f;
+    font-size: 13px;
+    font-weight: 900;
+    padding: 3px 14px;
+    border-radius: 999px;
+    box-shadow: 0 3px 8px rgba(93, 69, 62, 0.12);
+    margin: -4px 0 -2px;
+  }
+
+  /* Share Card Modal */
+  #share-overlay {
+    background: rgba(34, 26, 48, 0.56);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 45;
+  }
+  .share-card-box {
+    background: var(--card);
+    border: 3.5px solid var(--ink);
+    border-radius: 26px;
+    padding: 14px 16px 16px;
+    width: min(94vw, 560px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 10px 0 rgba(93, 69, 62, 0.2), 0 18px 36px rgba(0, 0, 0, 0.28);
+  }
+  .share-preview-img {
+    width: 100%;
+    height: auto;
+    border-radius: 14px;
+    border: 2.5px solid rgba(93, 69, 62, 0.18);
+    box-shadow: 0 6px 16px rgba(93, 69, 62, 0.14);
+    display: block;
+    background: #fff9ef;
+  }
+  .share-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-x {
+    pointer-events: auto;
+    border: 2.5px solid #1d1d1f;
+    background: #1d1d1f;
+    color: #fff;
+    font-family: var(--font-round);
+    font-size: 12.5px;
+    font-weight: 900;
+    padding: 6px 16px;
+    border-radius: 999px;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-x:hover { filter: brightness(1.18); }
 
   /* Portrait / narrow-width HUD polish (no wrapping or overlapping!) */
   @media (max-width: 640px) {
@@ -756,7 +840,7 @@
     <div class="result-card">
       <h2 class="result-title">おしまい！</h2>
       <div class="new-best-badge" id="new-best-badge">★ ベストこうしん！ ★</div>
-      <p class="result-sub">きょうも おかたづけ おつかれさま！</p>
+      <div class="shogo-badge" id="res-shogo">称号：よちよち剣士</div>
       <div class="result-grid">
         <div class="stat highlight">
           <div class="stat-label">スコア</div>
@@ -777,8 +861,24 @@
       </div>
       <div class="result-actions">
         <button id="retry-btn" class="btn-primary" type="button">もういちど</button>
+        <button id="share-open-btn" class="btn-sub" type="button">シェア画像</button>
         <button id="res-zukan-btn" class="btn-sub" type="button">ずかん <span id="res-zukan-cnt">0/22</span></button>
       </div>
+    </div>
+  </div>
+
+  <div id="share-overlay" class="overlay">
+    <div class="share-card-box">
+      <div class="zukan-head" style="width:100%">
+        <h3 class="zukan-title">シェア用カード</h3>
+        <button id="share-close-btn" class="btn-sub" type="button">とじる</button>
+      </div>
+      <img id="share-preview-img" class="share-preview-img" alt="よちよち無双 リザルトカード">
+      <div class="share-actions">
+        <a id="share-download-btn" class="btn-sub" download="yochiyochi-musou-result.png">画像を保存</a>
+        <a id="share-x-btn" class="btn-x" target="_blank" rel="noopener noreferrer">𝕏 でポスト</a>
+      </div>
+      <p class="zukan-note">画像を保存してからXに添付すると一番ウケます！</p>
     </div>
   </div>
 
@@ -790,7 +890,7 @@
         <button id="zukan-close-btn" class="btn-sub" type="button">とじる</button>
       </div>
       <div class="zukan-grid" id="zukan-grid"></div>
-      <p class="zukan-note">「むそう」のウェーブを決めると増えるよ！ ★はレア文字</p>
+      <p class="zukan-note">「むそう」のウェーブを決めると増えるよ！ ★はレア文字 ／ 筆文字: Yuji Boku (OFL 1.1)</p>
     </div>
   </div>
 
@@ -1784,10 +1884,34 @@
     const skin = forceSilhouette ? '#19142b' : isGhost ? '#ffd5c2' : '#ffe2ce';
     const blush = '#ffa7b8';
     const shirt = forceSilhouette ? '#261e40' : isGhost ? '#d9f4ff' : '#fff6de';
-    const diaper = forceSilhouette ? '#f4f0ff' : isGhost ? '#e6f7ff' : '#ffffff';
+    const isGoldenDiaper = !!p.goldenDiaper && !isGhost;
+    const diaper = forceSilhouette
+      ? (isGoldenDiaper ? '#ffe878' : '#f4f0ff')
+      : isGhost
+      ? '#e6f7ff'
+      : (isGoldenDiaper ? '#ffd84d' : '#ffffff');
     const bibCol = forceSilhouette ? '#8ef0da' : isGhost ? '#aef0df' : '#9ee5d2';
     const sockCol = forceSilhouette ? '#ffe277' : '#ffe082';
     const lineCol = forceSilhouette ? '#fff8d4' : isGhost ? 'rgba(130, 180, 210, 0.52)' : OUTLINE;
+
+    // Shimmering Golden Diaper aura! (黄金おむつ覚醒!!)
+    if (isGoldenDiaper) {
+      ctx.save();
+      const pulseR = 62 + Math.sin(time * 9) * 6;
+      const ag = ctx.createRadialGradient(0, -48, 8, 0, -48, pulseR);
+      ag.addColorStop(0, 'rgba(255, 238, 128, 0.5)');
+      ag.addColorStop(0.6, 'rgba(255, 200, 60, 0.18)');
+      ag.addColorStop(1, 'rgba(255, 200, 60, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(0, -48, pulseR, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 3; i++) {
+        const ang = time * 3.8 + i * (Math.PI * 2 / 3);
+        ctx.fillStyle = '#fff9c4';
+        drawFourPointGlint(ctx, Math.cos(ang) * 44, -36 + Math.sin(ang) * 14, 7 + Math.sin(time * 12 + i) * 2.5, ang);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
     // ---- SPECIAL POSE: Shun Goku Satsu "BACK TO CAMERA" (diaper butt visible!) ----
     if (p.state === 'back') {
@@ -1816,9 +1940,16 @@
       ctx.beginPath(); ctx.ellipse(0, -64, 31, 30, 0, 0, Math.PI * 2);
       ctx.fillStyle = shirt; ctx.fill(); ctx.lineWidth = 3.6; ctx.strokeStyle = lineCol; ctx.stroke();
 
-      // Adorable plump WHITE DIAPER BUTT centered toward viewer!
+      // Adorable plump DIAPER BUTT (turns shimmering GOLD when awakened!)
       ctx.beginPath(); ctx.ellipse(0, -34, 34, 22, 0, 0, Math.PI * 2);
-      ctx.fillStyle = diaper; ctx.fill(); ctx.lineWidth = 3.8; ctx.strokeStyle = lineCol; ctx.stroke();
+      if (isGoldenDiaper) {
+        const dg = ctx.createLinearGradient(0, -56, 0, -12);
+        dg.addColorStop(0, '#fff7b0'); dg.addColorStop(0.5, '#ffd43b'); dg.addColorStop(1, '#e89b10');
+        ctx.fillStyle = dg;
+      } else {
+        ctx.fillStyle = diaper;
+      }
+      ctx.fill(); ctx.lineWidth = 3.8; ctx.strokeStyle = lineCol; ctx.stroke();
       // Cute yellow diaper seam curve
       ctx.strokeStyle = forceSilhouette ? '#cbbdf5' : 'rgba(93,69,62,0.18)'; ctx.lineWidth = 2.4;
       ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(0, -14); ctx.stroke();
@@ -1930,7 +2061,14 @@
     ctx.beginPath(); ctx.ellipse(0, bodyY - 18, 30, 30, 0, 0, Math.PI * 2);
     ctx.fillStyle = shirt; ctx.fill(); ctx.lineWidth = 3.6; ctx.strokeStyle = lineCol; ctx.stroke();
     ctx.beginPath(); ctx.ellipse(0, bodyY + 12, 33, 21, 0, 0, Math.PI * 2);
-    ctx.fillStyle = diaper; ctx.fill(); ctx.stroke();
+    if (isGoldenDiaper) {
+      const dg = ctx.createLinearGradient(0, bodyY - 9, 0, bodyY + 33);
+      dg.addColorStop(0, '#fff7b0'); dg.addColorStop(0.5, '#ffd43b'); dg.addColorStop(1, '#e89b10');
+      ctx.fillStyle = dg;
+    } else {
+      ctx.fillStyle = diaper;
+    }
+    ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffe07f';
     roundRect(ctx, -31, bodyY + 1, 14, 9, 4); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
     roundRect(ctx, 17, bodyY + 1, 14, 9, 4); ctx.fill(); ctx.stroke();
@@ -2454,9 +2592,32 @@
       this.titleZukanCntEl = document.getElementById('title-zukan-cnt');
       this.resZukanCntEl = document.getElementById('res-zukan-cnt');
       this.newBestBadge = document.getElementById('new-best-badge');
+      this.shareOverlay = document.getElementById('share-overlay');
+      this.sharePreviewImg = document.getElementById('share-preview-img');
+      this.shareDownloadBtn = document.getElementById('share-download-btn');
+      this.shareXBtn = document.getElementById('share-x-btn');
+      this.resShogoEl = document.getElementById('res-shogo');
 
       this.save = loadSave();
       this._refreshMetaUI();
+
+      // Non-blocking Yuji Boku brush font preload (never blocks game start!)
+      if (document.fonts && document.fonts.load) {
+        const sample = FINISH_CATALOG.map((e) => e.text).join('');
+        document.fonts.load('400 96px "Yuji Boku"', sample).catch(() => {});
+      }
+
+      // Per-run stats for shogo & share card
+      this.justStreak = 0;
+      this.offbeatJusts = 0;
+      this.whiffHurtCount = 0;
+      this.lastFinishWord = null;
+      this.currentShogo = 'よちよち剣士';
+
+      // Title screen mini Shun Goku Satsu demo timer
+      this.titleDemoCooldown = 2.1;
+      this.titleDemo = null;
+      document.body.className = 'mode-title';
 
       initLivesIcons();
 
@@ -2546,6 +2707,15 @@
       });
       this.zukanOverlay.addEventListener('click', (e) => {
         if (e.target === this.zukanOverlay) this.zukanOverlay.classList.remove('visible');
+      });
+      document.getElementById('share-open-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._openShareCard();
+      });
+      document.getElementById('share-close-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this.shareOverlay.classList.remove('visible');
+      });
+      this.shareOverlay.addEventListener('click', (e) => {
+        if (e.target === this.shareOverlay) this.shareOverlay.classList.remove('visible');
       });
 
       this._onResize();
@@ -2645,6 +2815,7 @@
         state: 'waddle', // waddle | slash | whiff | hurt | back
         stateTimer: 0, walkPhase: 0,
         scaleX: 1, scaleY: 1, tilt: 0, capeAmount: 0, slashSpin: 0,
+        goldenDiaper: false,
       };
     }
 
@@ -2664,7 +2835,11 @@
 
     startGame() {
       this.mode = 'playing';
+      document.body.className = 'mode-playing';
+      this.titleDemo = null;
       this.score = 0; this.kills = 0; this.combo = 0; this.maxCombo = 0;
+      this.justStreak = 0; this.offbeatJusts = 0; this.whiffHurtCount = 0;
+      this.lastFinishWord = null;
       this.rankIndex = 0; this.rankStep = 0; this.bestRankIndex = 0;
       this.lives = MAX_LIVES; this.balanceWarns = 0; this.balanceDecayBeats = 0;
       this.hintsHidden = false; this.gameOverTimer = 0; this.pendingRankUp = false;
@@ -2691,8 +2866,11 @@
 
       this.titleEl.classList.remove('visible');
       this.gameoverEl.classList.remove('visible');
+      this.zukanOverlay.classList.remove('visible');
+      this.shareOverlay.classList.remove('visible');
       this.hudEl.classList.add('visible');
       this.tapHintsEl.classList.remove('hidden');
+      this.balancePill.textContent = 'おっとっと！ つぎ空振りで尻もち';
       this.balancePill.classList.remove('warn');
       document.querySelectorAll('#lives-wrap .life-icon').forEach((el) => el.classList.remove('lost', 'pop'));
       this._syncHUD();
@@ -2964,10 +3142,12 @@
         this.balanceDecayBeats = 3.0;
         this.player.facing = dir;
         if (this.balanceWarns >= 2) {
+          this.whiffHurtCount++;
           this._spawnPopup(this.player.x, GROUND_Y - 190, 'ころりん！', '#ff5f7e', 28);
           this._triggerHurt(null);
           return;
         }
+        this.justStreak = 0;
         this.balancePill.textContent = `${reason} つぎ空振りで尻もち`;
         this.player.state = 'whiff';
         this.player.stateTimer = 0;
@@ -3066,6 +3246,9 @@
 
       const hitIsOffbeat = Math.abs(target.hitBeat % 1) > 0.25;
       const isOffbeatJust = isJust && hitIsOffbeat;
+      if (isJust) this.justStreak++;
+      else this.justStreak = 0;
+      if (isOffbeatJust) this.offbeatJusts++;
       const isSecondCushion = target.type === 'cushion' && target.hp === 1;
       this.audio.playSlash(target.type, this.combo, isJust, isSecondCushion, isOffbeatJust);
 
@@ -3141,6 +3324,7 @@
     // ---------------------------------------------------------
     _startFinisher(isMega) {
       this.mode = 'finisher';
+      document.body.className = 'mode-finisher';
       this.audio.setDuck(0.14); // Drop chiptune suddenly so SFX slams!!
       this.hitstop = 0;
       this.popups = []; // Clear GOOD/JUST popups so toddler silhouette & brush word stay clean!
@@ -3160,6 +3344,7 @@
         this.save.words.push(word);
       }
       this.save.musouCount++;
+      this.lastFinishWord = { text: word, isRare, hanko };
       persistSave(this.save);
       this._refreshMetaUI();
 
@@ -3247,6 +3432,7 @@
       if (f.age >= f.dur) {
         this.finisher = null;
         this.mode = 'playing';
+        document.body.className = 'mode-playing';
         this.audio.setDuck(1.0);
         this.finishDark = 0;
         this.camZoomTarget = 1;
@@ -3287,8 +3473,152 @@
       this.wrapped = [];
     }
 
+    _computeShogo() {
+      if (this.bestRankIndex >= 4 && this.maxCombo >= 30) return '伝説の1歳児';
+      if (this.bestRankIndex >= 4 && this.lastFinishWord && this.lastFinishWord.isRare) return 'ばぶみ神';
+      if (this.bestRankIndex >= 4) return 'おむつ無双の達人';
+      if (this.offbeatJusts >= 5) return '裏拍のベビー';
+      if (this.whiffHurtCount >= 2) return 'すぐ尻もちつく子';
+      if (this.bestRankIndex >= 3) return '音速のあんよ';
+      if (this.kills >= 10) return 'おかたづけ侍';
+      if (this.kills >= 1) return 'よちよち剣士';
+      return 'ねむたい1歳児';
+    }
+
+    _openShareCard() {
+      const c = document.createElement('canvas');
+      c.width = 1200; c.height = 630;
+      const g = c.getContext('2d');
+      const hasRare = !!(this.lastFinishWord && this.lastFinishWord.isRare);
+      const isDark = !!(this.lastFinishWord || this.bestRankIndex >= 4);
+
+      // Background
+      if (isDark) {
+        const bg = g.createLinearGradient(0, 0, 1200, 630);
+        bg.addColorStop(0, '#1e1836'); bg.addColorStop(0.55, '#2b2048'); bg.addColorStop(1, '#1a1530');
+        g.fillStyle = bg; g.fillRect(0, 0, 1200, 630);
+        // Subtle celebratory speed streaks
+        g.strokeStyle = 'rgba(255,228,150,0.16)'; g.lineWidth = 3;
+        for (let i = 0; i < 10; i++) {
+          g.beginPath(); g.moveTo(-40, 80 + i * 62); g.lineTo(1240, -10 + i * 62); g.stroke();
+        }
+      } else {
+        const bg = g.createLinearGradient(0, 0, 0, 630);
+        bg.addColorStop(0, '#fffaf0'); bg.addColorStop(1, '#fbe6cf');
+        g.fillStyle = bg; g.fillRect(0, 0, 1200, 630);
+        g.fillStyle = 'rgba(255,204,188,0.22)';
+        for (let x = 0; x < 1200; x += 84) g.fillRect(x, 0, 30, 630);
+      }
+
+      // Outer decorative frame
+      roundRect(g, 24, 24, 1152, 582, 34);
+      g.strokeStyle = hasRare ? '#ffd84d' : (isDark ? 'rgba(255,255,255,0.28)' : '#e6bfa0');
+      g.lineWidth = hasRare ? 7 : 5;
+      g.stroke();
+
+      // Header branding
+      g.font = '900 32px "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif';
+      g.fillStyle = isDark ? '#ffe399' : '#ff7c6e';
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      g.fillText('よちよち無双 v2', 64, 78);
+
+      // Shogo pill
+      const shogoText = `称号：${this.currentShogo}`;
+      g.font = '900 28px "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif';
+      const sw = g.measureText(shogoText).width + 44;
+      roundRect(g, 1136 - sw, 50, sw, 54, 99);
+      g.fillStyle = '#fff3cf'; g.fill();
+      g.strokeStyle = '#e88b55'; g.lineWidth = 4; g.stroke();
+      g.fillStyle = '#9e422f'; g.textAlign = 'center';
+      g.fillText(shogoText, 1136 - sw * 0.5, 78);
+
+      // Toddler hero on left (back-pose if dark/musou, cute smiling waddle otherwise!)
+      g.save();
+      g.translate(270, 500 - GROUND_Y * 1.48);
+      g.scale(1.48, 1.48);
+      drawToddler(g, {
+        x: 0, yOffset: 0, facing: 1,
+        state: isDark ? 'back' : 'waddle',
+        walkPhase: 0.4, scaleX: 1, scaleY: 1, tilt: 0,
+        capeAmount: isDark ? 1.0 : 0.4,
+        goldenDiaper: this.bestRankIndex >= 4 || this.player.goldenDiaper,
+      }, 0.5, false, 1, false);
+      g.restore();
+
+      // Right side: HUGE Yuji Boku brush word (or score spotlight if never reached むそう)
+      g.save();
+      const showWord = this.lastFinishWord ? this.lastFinishWord.text : RANKS[this.bestRankIndex].name;
+      const showSub = this.lastFinishWord ? (hasRare ? '★ レアきめ文字 ★' : '本日のきめ文字') : '最高スタイルランク';
+      g.font = '800 24px "Hiragino Maru Gothic ProN", sans-serif';
+      g.fillStyle = isDark ? 'rgba(255,245,220,0.8)' : '#856b62';
+      g.textAlign = 'center';
+      g.fillText(showSub, 780, 178);
+
+      let wf = showWord.length >= 6 ? 98 : showWord.length >= 5 ? 114 : showWord.length >= 4 ? 132 : 168;
+      g.font = `400 ${wf}px "Yuji Boku", "Yu Mincho", "Hiragino Mincho ProN", serif`;
+      const maxW = 620;
+      const mw = g.measureText(showWord).width;
+      if (mw > maxW) wf = Math.floor(wf * (maxW / mw));
+      g.font = `400 ${wf}px "Yuji Boku", "Yu Mincho", "Hiragino Mincho ProN", serif`;
+      g.lineJoin = 'round';
+      g.shadowColor = 'rgba(0,0,0,0.38)';
+      g.shadowBlur = 18;
+      g.shadowOffsetY = 6;
+      if (hasRare) {
+        const rb = g.createLinearGradient(500, 240, 1060, 340);
+        rb.addColorStop(0, '#ff80b5'); rb.addColorStop(0.5, '#ffe066'); rb.addColorStop(1, '#7be8ff');
+        g.strokeStyle = rb; g.lineWidth = 10; g.strokeText(showWord, 780, 305);
+        const gd = g.createLinearGradient(0, 230, 0, 370);
+        gd.addColorStop(0, '#fffce0'); gd.addColorStop(0.5, '#ffd84d'); gd.addColorStop(1, '#e89614');
+        g.fillStyle = gd; g.fillText(showWord, 780, 305);
+      } else {
+        g.strokeStyle = isDark ? '#ff7c6e' : '#ffffff'; g.lineWidth = 8; g.strokeText(showWord, 780, 305);
+        g.fillStyle = isDark ? '#fffcf0' : '#ff6b5c'; g.fillText(showWord, 780, 305);
+      }
+      g.restore();
+
+      // Bottom stats strip
+      const stats = [
+        ['スコア', String(this.score)],
+        ['最大コンボ', String(this.maxCombo)],
+        ['最高ランク', RANKS[this.bestRankIndex].name],
+        ['ずかん', `${this.save.words.length}/${FINISH_CATALOG.length}`],
+      ];
+      stats.forEach(([lbl, val], idx) => {
+        const bx = 468 + idx * 172;
+        roundRect(g, bx, 434, 158, 104, 18);
+        g.fillStyle = isDark ? 'rgba(255,250,242,0.95)' : '#ffffff';
+        g.fill();
+        g.strokeStyle = 'rgba(93,69,62,0.18)'; g.lineWidth = 3; g.stroke();
+        g.font = '800 18px "Hiragino Maru Gothic ProN", sans-serif';
+        g.fillStyle = '#856b62'; g.textAlign = 'center';
+        g.fillText(lbl, bx + 79, 466);
+        g.font = '900 32px "Hiragino Maru Gothic ProN", sans-serif';
+        g.fillStyle = idx === 0 ? '#e86252' : '#5d453e';
+        g.fillText(val, bx + 79, 508);
+      });
+
+      // Tiny credit & URL
+      g.font = '700 17px "Hiragino Maru Gothic ProN", sans-serif';
+      g.fillStyle = isDark ? 'rgba(255,255,255,0.55)' : 'rgba(93,69,62,0.55)';
+      g.textAlign = 'right';
+      g.fillText('shirogohaaaann201.github.io/yochiyochi-musou/v2.html  |  #よちよち無双', 1136, 578);
+
+      const dataUrl = c.toDataURL('image/png');
+      this.sharePreviewImg.src = dataUrl;
+      this.shareDownloadBtn.href = dataUrl;
+
+      const wordBit = this.lastFinishWord ? `／きめ文字「${this.lastFinishWord.text}」` : '';
+      const tweet = `『よちよち無双 v2』\n称号：${this.currentShogo}\nスコア：${this.score}（最大コンボ ${this.maxCombo}）${wordBit}\nずかん：${this.save.words.length}/${FINISH_CATALOG.length}\n#よちよち無双`;
+      this.shareXBtn.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}&url=${encodeURIComponent('https://shirogohaaaann201.github.io/yochiyochi-musou/v2.html')}`;
+
+      this.shareOverlay.classList.add('visible');
+    }
+
     _triggerHurt(culprit) {
       this.balanceWarns = 0;
+      this.justStreak = 0;
+      this.balancePill.textContent = 'おっとっと！ つぎ空振りで尻もち';
       this.player.state = 'hurt';
       this.player.stateTimer = 0;
       this.player.yOffset = -28;
@@ -3324,6 +3654,7 @@
 
       if (this.lives <= 0) {
         this.mode = 'gameover';
+        document.body.className = 'mode-gameover';
         this.gameOverTimer = 0;
         this.audio.setDuck(0.2);
         this.audio.playGameOver();
@@ -3333,6 +3664,8 @@
         if (this.maxCombo > this.save.bestCombo) this.save.bestCombo = this.maxCombo;
         persistSave(this.save);
         this._refreshMetaUI();
+        this.currentShogo = this._computeShogo();
+        this.resShogoEl.textContent = `称号：${this.currentShogo}`;
 
         document.getElementById('res-score').textContent = String(this.score);
         document.getElementById('res-best').textContent = String(this.save.bestScore);
@@ -3421,13 +3754,13 @@
           if (this.mode === 'playing') {
             this.rankCard.classList.add('beat-bump');
             setTimeout(() => this.rankCard.classList.remove('beat-bump'), 95);
-            // Visual count-in synced to hardware-scheduled woodblock ticks!
+            // Visual count-in synced to hardware-scheduled woodblock ticks (BIG & high-contrast!)
             if (this.countInEndBeat > 0 && wholeBeat >= 0 && wholeBeat < this.countInEndBeat) {
               const label = wholeBeat === 0 ? 'READY' : String(4 - wholeBeat);
-              this._spawnPopup(0, GROUND_Y - 225, label, wholeBeat === 3 ? '#ff6b5c' : '#e69500', wholeBeat === 3 ? 46 : 38);
+              this._spawnPopup(0, GROUND_Y - 246, label, wholeBeat === 3 ? '#ff5442' : '#e68400', wholeBeat === 0 ? 58 : (wholeBeat === 3 ? 74 : 68));
             } else if (this.countInEndBeat > 0 && wholeBeat === Math.round(this.countInEndBeat)) {
               this.countInEndBeat = -1;
-              this._spawnPopup(0, GROUND_Y - 225, 'GO!!', '#ff5b4c', 44);
+              this._spawnPopup(0, GROUND_Y - 248, 'GO!!', '#ff4738', 78);
             }
           }
         }
@@ -3487,12 +3820,61 @@
         this.scrollX += (82 + this.rankIndex * 28) * rawDt;
       }
 
-      // Title screen animation
+      // Title screen animation + silent mini Shun Goku Satsu demo every ~3.2s!
       if (this.mode === 'title') {
-        this.player.state = 'waddle'; this.player.facing = 1;
-        this.player.walkPhase += rawDt * 7.6;
-        this.player.tilt = Math.sin(this.player.walkPhase) * 0.085;
-        this.player.yOffset = -Math.abs(Math.sin(this.player.walkPhase)) * 7;
+        this.player.goldenDiaper = false;
+        if (this.titleDemo) {
+          const td = this.titleDemo;
+          td.age += rawDt;
+          this.flashWhite = Math.max(0, this.flashWhite - rawDt * 4.2);
+          if (td.age < 0.36) {
+            this.finishDark = 0.62;
+            td.flashTick -= rawDt;
+            if (td.flashTick <= 0) {
+              td.flashTick = 0.085;
+              this.finishLines.push({
+                x: rand(-140, 140), y: GROUND_Y - rand(60, 180), ang: rand(-0.55, 0.55),
+                len: rand(680, 1060), color: pick(['#fff', '#8ff3ff', '#ffe97d', '#ff9ec4']),
+                age: 0, life: 0.22,
+              });
+            }
+            this.player.state = 'slash'; this.player.capeAmount = 1.0;
+          } else if (td.age < 1.38) {
+            if (!td.slammed) {
+              td.slammed = true;
+              this.player.state = 'back';
+              this.player.goldenDiaper = td.isRare;
+              this.flashWhite = 0.42;
+              this._spawnConfettiBurst(0, GROUND_Y - 120, td.isRare ? 26 : 14, 1.0);
+            }
+            this.finishDark = lerp(this.finishDark, 0.56, clamp(rawDt * 8, 0, 1));
+          } else {
+            this.titleDemo = null;
+            this.titleDemoCooldown = 2.6;
+            this.finishDark = 0;
+            this.player.state = 'waddle';
+            this.player.capeAmount = 0;
+            this.player.goldenDiaper = false;
+          }
+        } else {
+          this.finishDark = lerp(this.finishDark, 0, clamp(rawDt * 6, 0, 1));
+          this.player.state = 'waddle'; this.player.facing = 1;
+          this.player.walkPhase += rawDt * 7.6;
+          this.player.tilt = Math.sin(this.player.walkPhase) * 0.085;
+          this.player.yOffset = -Math.abs(Math.sin(this.player.walkPhase)) * 7;
+          this.titleDemoCooldown -= rawDt;
+          if (this.titleDemoCooldown <= 0) {
+            const sample = pick([
+              { text: 'まんま', isRare: false, hanko: '1さい' },
+              { text: 'ぶぅぶぅ', isRare: false, hanko: 'えらい' },
+              { text: '済', isRare: false, hanko: '済' },
+              { text: 'ばぁ！', isRare: false, hanko: 'おむつ' },
+              { text: 'ぼくいちさい', isRare: true, hanko: '★レア' },
+            ]);
+            this.titleDemo = { age: 0, flashTick: 0, slammed: false, ...sample };
+            this.flashWhite = 0.55;
+          }
+        }
         return;
       }
 
@@ -3572,6 +3954,8 @@
         p.x = lerp(p.x, p.targetX, clamp(rawDt * 7, 0, 1));
         const wantCape = this.rankIndex >= 4 ? 1.0 : this.rankIndex >= 3 ? 0.72 : this.rankIndex >= 2 ? 0.42 : 0;
         p.capeAmount = lerp(p.capeAmount, wantCape, clamp(rawDt * 8, 0, 1));
+        // 黄金おむつ awakening at むそう OR 5+ consecutive JUST hits!
+        p.goldenDiaper = this.rankIndex >= 4 || this.justStreak >= 5;
 
         if (p.state === 'waddle') {
           p.walkPhase += rawDt * (7.5 + this.rankIndex * 2.2);
@@ -3741,28 +4125,48 @@
       // 8) Slash arcs
       for (const s of this.slashes) drawSlashArc(ctx, s);
 
-      // 9) HUGE brush Kanji / 1-2yo gibberish word during 瞬獄殺!!
-      if (this.finisher && this.finisher.slammed) {
-        const f = this.finisher;
+      // 9) HUGE Yuji Boku brush word (real 瞬獄殺 OR title mini-demo!)
+      const activeWord = (this.finisher && this.finisher.slammed) ? this.finisher
+                       : (this.mode === 'title' && this.titleDemo && this.titleDemo.slammed) ? {
+                           word: this.titleDemo.text, isRare: this.titleDemo.isRare,
+                           hanko: this.titleDemo.hanko, isNew: false, isMega: true,
+                           useBaby: true, age: this.titleDemo.age - 0.36, flashPhaseEnd: 0,
+                           bursted: false, burstAt: 99, isDemo: true,
+                         } : null;
+      if (activeWord) {
+        const f = activeWord;
         const ageSince = f.age - f.flashPhaseEnd;
-        const popS = ageSince < 0.12 ? lerp(2.2, 1.0, easeOutCubic(ageSince / 0.12)) : 1.0 + ageSince * 0.05;
+        const popS = ageSince < 0.12 ? lerp(2.0, 1.0, easeOutCubic(Math.max(0, ageSince) / 0.12)) : 1.0 + ageSince * 0.04;
         const alpha = f.bursted ? clamp(1 - (f.age - f.burstAt) / 0.36, 0, 1) : 1;
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.translate(0, 248);
-        ctx.scale(popS, popS);
-        ctx.rotate(f.useBaby ? -0.04 : 0.02);
+        ctx.translate(0, f.isDemo ? 326 : 248);
 
-        const fontSize = f.word.length >= 6 ? 78 : f.word.length >= 5 ? 92 : f.word.length >= 4 ? 108 : f.word.length >= 3 ? 136 : 178;
-        ctx.font = `900 ${fontSize}px "Yu Mincho", "Hiragino Mincho ProN", "Hiragino Maru Gothic ProN", serif`;
+        let fontSize = f.word.length >= 6 ? 88 : f.word.length >= 5 ? 102 : f.word.length >= 4 ? 120 : f.word.length >= 3 ? 148 : 194;
+        if (f.isDemo) fontSize = Math.round(fontSize * 0.72);
+        // Use Yuji Boku Regular 400 (NO synthetic bold 900!)
+        ctx.font = `400 ${fontSize}px "Yuji Boku", "Yu Mincho", "Hiragino Mincho ProN", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = f.isRare ? 20 : (f.isMega ? 18 : 13);
         ctx.lineJoin = 'round';
-        const wordHalfW = ctx.measureText(f.word).width * 0.5;
+
+        // Auto-fit width so 1..6 chars + hanko seal NEVER overflow portrait or landscape!
+        const rawWordW = ctx.measureText(f.word).width;
+        const sealSpace = 112;
+        const maxAvailW = this.halfVisW * 2 - 44;
+        const fitScale = (rawWordW + sealSpace) > maxAvailW ? maxAvailW / (rawWordW + sealSpace) : 1;
+        ctx.scale(popS * fitScale, popS * fitScale);
+        ctx.rotate(f.useBaby ? -0.03 : 0.02);
+
+        const wordHalfW = rawWordW * 0.5;
+        // Soft depth shadow so thinner brush strokes float cleanly without crushing inner counters!
+        ctx.save();
+        ctx.shadowColor = 'rgba(18, 10, 32, 0.72)';
+        ctx.shadowBlur = f.isRare ? 24 : 16;
+        ctx.shadowOffsetY = 6;
+        ctx.lineWidth = f.isRare ? 10 : 7;
         if (f.isRare) {
-          // ★RARE: rainbow halo + gleaming gold gradient brush fill!
-          const rbGrad = ctx.createLinearGradient(-220, -40, 220, 40);
+          const rbGrad = ctx.createLinearGradient(-wordHalfW, -40, wordHalfW, 40);
           rbGrad.addColorStop(0, '#ff80b5');
           rbGrad.addColorStop(0.33, '#ffe066');
           rbGrad.addColorStop(0.66, '#7be8ff');
@@ -3781,12 +4185,13 @@
           ctx.fillStyle = f.isMega ? '#fffcf0' : '#ff6b5c';
           ctx.fillText(f.word, 0, 0);
         }
+        ctx.restore();
 
-        // Cute red (or golden for rare) hanko seal stamp tucked cleanly past word width!
+        // Cute red (or golden for rare) hanko seal stamp following real measureText width!
         ctx.save();
-        const hx = wordHalfW + 52;
-        ctx.translate(hx, fontSize * 0.16);
-        ctx.rotate(0.14);
+        const hx = wordHalfW + 46;
+        ctx.translate(hx, fontSize * 0.14);
+        ctx.rotate(0.12);
         roundRect(ctx, -36, -22, 72, 44, 8);
         ctx.fillStyle = f.isRare ? '#f0a51f' : '#e84c4c'; ctx.fill();
         ctx.strokeStyle = '#fff5ee'; ctx.lineWidth = 3; ctx.stroke();
@@ -3832,7 +4237,7 @@
         ctx.scale(s, s);
         ctx.font = `900 ${pp.size}px "Hiragino Maru Gothic ProN", "Rounded Mplus 1c", sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff';
+        ctx.lineWidth = pp.size >= 50 ? 10 : 6; ctx.lineJoin = 'round'; ctx.strokeStyle = '#fff';
         ctx.strokeText(pp.text, 0, 0); ctx.fillStyle = pp.color; ctx.fillText(pp.text, 0, 0);
         ctx.restore();
       }

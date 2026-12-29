@@ -17,4 +17,55 @@
 ## ファイル構成
 
 - `index.html` — v1（居合の「静と動」試作）
-- `v2.html` — v2（1曲のまま加速・過剰化するチップチューン、すれ違いダッシュ、リボン仮止め、色×表裏ビート、むそう限定・瞬獄殺フィニッシュ）
+- `v2.html` — v2（1曲のまま加速・過剰化するチップチューン、すれ違いダッシュ、リボン仮止め、色×表裏ビート、むそう限定・瞬獄殺フィニッシュ、きめ文字ずかん・★レア決め文字・黄金おむつ・称号・シェア画像カード・タイトルミニデモ）
+- `licenses/YujiBoku-OFL.txt` — 埋め込みフォント「Yuji Boku」のSIL Open Font License 1.1全文
+
+## 使用フォント・ライセンス
+
+`v2.html` のキメ演出およびシェア画像カードには、以下の筆文字フォントをサブセット化（WOFF2 → Base64埋め込み・外部通信なし）して使用しています。
+
+- **Yuji Boku（佑字 朴）** Regular 400
+- Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+- ライセンス: **SIL Open Font License 1.1**（[`licenses/YujiBoku-OFL.txt`](licenses/YujiBoku-OFL.txt)）
+
+### サブセット対象文字（`FINISH_CATALOG` 全22種・39文字）
+
+```text
+ぁあいぅうえおかがくこさだちっつなねばぱぶぷぼぽまみむゃやんー完整済無終閃！？
+```
+
+### 決め文字を追加したときのサブセット再生成手順
+
+`v2.html` の `FINISH_CATALOG` に新しい決め文字を追加した場合、以下の手順でサブセットを作り直してください（Python + `fontTools` + `brotli` が必要）。
+
+1. `YujiBoku-Regular.ttf`（[google/fonts `ofl/yujiboku`](https://github.com/google/fonts/tree/main/ofl/yujiboku) など）を用意する
+2. 必要パッケージを導入する: `pip install fonttools brotli`
+3. `v2.html` の `FINISH_CATALOG` から重複なしの文字一覧を抽出し、WOFF2 サブセットを生成して Base64 化する:
+
+```python
+import base64, re
+from fontTools import subset
+
+src = open('v2.html', encoding='utf-8').read()
+m = re.search(r'const FINISH_CATALOG = \[(.*?)\];', src, re.S)
+texts = re.findall(r"text:\s*'([^']+)'", m.group(1))
+char_str = ''.join(sorted(set(''.join(texts))))
+
+opts = subset.Options()
+opts.flavor = 'woff2'
+opts.desubroutinize = True
+opts.hinting = False
+opts.layout_features = ['kern', 'liga', 'ccmp']
+
+font = subset.load_font('YujiBoku-Regular.ttf', opts)
+sub = subset.Subsetter(opts)
+sub.populate(text=char_str)
+sub.subset(font)
+subset.save_font(font, 'YujiBoku-subset.woff2', opts)
+
+b64 = base64.b64encode(open('YujiBoku-subset.woff2', 'rb').read()).decode('ascii')
+print('chars:', len(char_str), char_str)
+print('b64_len:', len(b64))
+```
+
+4. 生成された Base64 文字列で `v2.html` 内の `@font-face` の `src: url(data:font/woff2;base64,...)` を差し替え、あわせて直前コメントの文字一覧・文字数と本 README の一覧を更新する
