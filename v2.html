@@ -129,12 +129,13 @@
   }
 
   .score-box {
-    font-size: clamp(13px, 2vw, 16px);
+    font-size: clamp(12.5px, 2vw, 16px);
     font-weight: 800;
     color: var(--ink);
     display: inline-flex;
     align-items: baseline;
-    gap: 7px;
+    gap: 6px;
+    white-space: nowrap;
   }
   .score-label { font-size: 0.72em; color: var(--ink-soft); font-weight: 700; }
   .score-val { font-variant-numeric: tabular-nums; color: var(--coral-deep); font-size: 1.15em; }
@@ -490,9 +491,9 @@
   #rotate-hint {
     position: fixed;
     left: 50%;
-    bottom: max(10px, env(safe-area-inset-bottom));
+    bottom: max(54px, calc(env(safe-area-inset-bottom) + 46px));
     transform: translateX(-50%);
-    background: rgba(93, 69, 62, 0.8);
+    background: rgba(93, 69, 62, 0.84);
     color: #fff;
     font-size: 11px;
     font-weight: 800;
@@ -501,9 +502,176 @@
     pointer-events: none;
     display: none;
     z-index: 30;
+    white-space: nowrap;
   }
   @media (orientation: portrait) and (max-width: 720px) {
-    #rotate-hint { display: inline-flex; align-items: center; gap: 6px; }
+    #rotate-hint { display: inline-flex; align-items: center; gap: 6px; bottom: max(48px, calc(env(safe-area-inset-bottom) + 42px)); }
+    .title-cta-area { margin-bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)); }
+  }
+
+  /* Portrait / narrow-width HUD polish (no wrapping or overlapping!) */
+  @media (max-width: 640px) {
+    #hud {
+      padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    }
+    .hud-top {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+    }
+    .hud-pill {
+      padding: 4px 10px;
+      gap: 7px;
+    }
+    .life-icon { width: 19px; height: 19px; }
+    .life-icon svg { width: 19px; height: 19px; }
+    .score-box { font-size: 12px; gap: 5px; }
+    .hud-right { margin-right: 0 !important; }
+    .rank-card { min-width: 106px; padding: 3px 10px 5px; }
+    .rank-name { font-size: 15px; }
+    .hud-center-combo { top: max(92px, calc(env(safe-area-inset-top) + 86px)); }
+    .tap-chip { font-size: 11px; padding: 4px 10px; white-space: nowrap; }
+    .title-controls { font-size: 10.5px; padding: 4px 11px; }
+  }
+
+  /* Meta record pills & Zukan button/modal */
+  .meta-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(255, 251, 245, 0.92);
+    border: 2px solid rgba(93, 69, 62, 0.16);
+    border-radius: 999px;
+    padding: 3px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--ink);
+    box-shadow: 0 3px 8px rgba(93, 69, 62, 0.08);
+  }
+  .meta-pill strong { color: var(--coral-deep); font-variant-numeric: tabular-nums; }
+  .btn-sub {
+    pointer-events: auto;
+    border: 2.5px solid var(--ink);
+    background: #fffdf8;
+    color: var(--ink);
+    font-family: var(--font-round);
+    font-size: 12px;
+    font-weight: 900;
+    padding: 4px 14px;
+    border-radius: 999px;
+    box-shadow: 0 3px 0 rgba(93, 69, 62, 0.22);
+    cursor: pointer;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .btn-sub:hover { background: #fff6e5; transform: translateY(-1px); }
+  .btn-sub:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(93, 69, 62, 0.22); }
+
+  .new-best-badge {
+    display: none;
+    background: linear-gradient(90deg, #ffbe4f, #ff8c7a);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    padding: 2px 12px;
+    border-radius: 999px;
+    border: 2px solid #fff;
+    box-shadow: 0 3px 10px rgba(232, 98, 82, 0.35);
+    margin: -6px 0 -4px;
+  }
+  .new-best-badge.show { display: inline-flex; animation: rankBounce 0.55s ease; }
+  .result-actions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* Zukan Modal */
+  #zukan-overlay {
+    background: rgba(58, 42, 48, 0.42);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 40;
+  }
+  .zukan-card {
+    background: var(--card);
+    border: 3.5px solid var(--ink);
+    border-radius: 26px;
+    padding: 16px 18px 18px;
+    width: min(94vw, 520px);
+    max-height: min(86dvh, 520px);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 10px 0 rgba(93, 69, 62, 0.18), 0 18px 34px rgba(93, 69, 62, 0.22);
+  }
+  .zukan-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .zukan-title { margin: 0; font-size: 18px; font-weight: 900; color: var(--coral-deep); }
+  .zukan-count { font-size: 12px; font-weight: 900; color: var(--ink-soft); }
+  .zukan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 7px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+  .zk-item {
+    border: 2px solid rgba(93, 69, 62, 0.14);
+    border-radius: 12px;
+    background: #fff;
+    padding: 7px 4px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .zk-item.locked {
+    background: rgba(93, 69, 62, 0.06);
+    color: rgba(93, 69, 62, 0.35);
+    border-style: dashed;
+  }
+  .zk-item.rare:not(.locked) {
+    background: linear-gradient(135deg, #fff6cf 0%, #ffe0f0 50%, #dff6ff 100%);
+    border-color: #f0ad28;
+    color: #b85d00;
+    box-shadow: 0 2px 8px rgba(240, 173, 40, 0.3);
+  }
+  .zk-tag {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: rgba(93, 69, 62, 0.08);
+    color: var(--ink-soft);
+  }
+  .zk-item.rare:not(.locked) .zk-tag {
+    background: #f0ad28;
+    color: #fff;
+  }
+  .zukan-note {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    text-align: center;
   }
 </style>
 </head>
@@ -559,8 +727,8 @@
     </div>
 
     <div class="tap-hints" id="tap-hints">
-      <div class="tap-chip"><span class="tap-arrow">←</span> リングに重なったら左タップ</div>
-      <div class="tap-chip">右タップでぴょんとすれ違い <span class="tap-arrow">→</span></div>
+      <div class="tap-chip"><span class="tap-arrow">←</span> 左の敵は左タップ</div>
+      <div class="tap-chip">右の敵は右タップ <span class="tap-arrow">→</span></div>
     </div>
   </div>
 
@@ -568,12 +736,16 @@
     <div class="title-block">
       <div class="title-tag">ビート×すれ違い×お片付け瞬獄殺</div>
       <h1 class="title-main">よちよち無双<span class="title-v2">v2</span></h1>
+      <div class="meta-row">
+        <span class="meta-pill">ベスト <strong id="title-best">0</strong></span>
+        <button id="title-zukan-btn" class="btn-sub" type="button">きめ文字ずかん <span id="title-zukan-cnt">0/22</span></button>
+      </div>
     </div>
 
     <div class="title-cta-area">
       <button id="start-btn" class="btn-primary" type="button">はじめる</button>
       <div class="title-controls">
-        <span>♪ ビートに乗っておもちゃがリングに来たら ← / →</span>
+        <span>♪ てきがリングに来たら、てきのいる側をタップ（← / →）</span>
         <span style="opacity:0.35">|</span>
         <span>連打2回で尻もち！</span>
       </div>
@@ -583,6 +755,7 @@
   <div id="gameover-overlay" class="overlay">
     <div class="result-card">
       <h2 class="result-title">おしまい！</h2>
+      <div class="new-best-badge" id="new-best-badge">★ ベストこうしん！ ★</div>
       <p class="result-sub">きょうも おかたづけ おつかれさま！</p>
       <div class="result-grid">
         <div class="stat highlight">
@@ -590,8 +763,8 @@
           <div class="stat-value" id="res-score">0</div>
         </div>
         <div class="stat">
-          <div class="stat-label">片付けた数</div>
-          <div class="stat-value" id="res-kills">0</div>
+          <div class="stat-label">ベスト</div>
+          <div class="stat-value" id="res-best">0</div>
         </div>
         <div class="stat">
           <div class="stat-label">最大コンボ</div>
@@ -602,7 +775,22 @@
           <div class="stat-value" id="res-best-rank">よちよち</div>
         </div>
       </div>
-      <button id="retry-btn" class="btn-primary" type="button">もういちど</button>
+      <div class="result-actions">
+        <button id="retry-btn" class="btn-primary" type="button">もういちど</button>
+        <button id="res-zukan-btn" class="btn-sub" type="button">ずかん <span id="res-zukan-cnt">0/22</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zukan-overlay" class="overlay">
+    <div class="zukan-card">
+      <div class="zukan-head">
+        <h3 class="zukan-title">きめ文字ずかん</h3>
+        <span class="zukan-count" id="zukan-count">0 / 22</span>
+        <button id="zukan-close-btn" class="btn-sub" type="button">とじる</button>
+      </div>
+      <div class="zukan-grid" id="zukan-grid"></div>
+      <p class="zukan-note">「むそう」のウェーブを決めると増えるよ！ ★はレア文字</p>
     </div>
   </div>
 
@@ -660,10 +848,54 @@
     { name: 'むそう',   bpm: 166, color: '#e05344', accent: '#ff7b52', badgeBg: 'rgba(255,242,226,0.97)', mult: 5 },
   ];
 
-  // Shun Goku Satsu dramatic brush words: mix of serious tidy kanji + absurd 1-2yo toddler words!!
-  const FINISH_WORDS_SERIOUS = ['済', '完', '整', '終', '無', '眠', '美', '閃'];
-  const FINISH_WORDS_BABY = ['ぶぅぶぅ', 'まんま', 'ばぁ！', 'だっこ', 'ねんね', 'ぷっ', 'あーうー', 'ないない', 'ぽん！', 'ぱぱ？'];
+  // Shun Goku Satsu dramatic brush word catalog (6 serious + 10 toddler + 6 RARE!)
+  const SAVE_KEY = 'yochiyochi_musou_v2_save';
+  const FINISH_CATALOG = [
+    // 通常・真面目 (6)
+    { text: '済', rarity: 'normal', kind: 'serious' },
+    { text: '完', rarity: 'normal', kind: 'serious' },
+    { text: '整', rarity: 'normal', kind: 'serious' },
+    { text: '終', rarity: 'normal', kind: 'serious' },
+    { text: '無', rarity: 'normal', kind: 'serious' },
+    { text: '閃', rarity: 'normal', kind: 'serious' },
+    // 通常・幼児語 (10)
+    { text: 'ぶぅぶぅ', rarity: 'normal', kind: 'baby' },
+    { text: 'まんま',   rarity: 'normal', kind: 'baby' },
+    { text: 'ばぁ！',   rarity: 'normal', kind: 'baby' },
+    { text: 'だっこ',   rarity: 'normal', kind: 'baby' },
+    { text: 'ねんね',   rarity: 'normal', kind: 'baby' },
+    { text: 'ぷっ',     rarity: 'normal', kind: 'baby' },
+    { text: 'あーうー', rarity: 'normal', kind: 'baby' },
+    { text: 'ないない', rarity: 'normal', kind: 'baby' },
+    { text: 'ぽん！',   rarity: 'normal', kind: 'baby' },
+    { text: 'ぱぱ？',   rarity: 'normal', kind: 'baby' },
+    // ★レア枠 (6 — 金筆文字＋虹オーラ枠!)
+    { text: 'かあちゃん',   rarity: 'rare', kind: 'baby' },
+    { text: 'おむつがえ',   rarity: 'rare', kind: 'baby' },
+    { text: 'ぼくいちさい', rarity: 'rare', kind: 'baby' },
+    { text: 'ねむい',       rarity: 'rare', kind: 'baby' },
+    { text: 'ばぶみ',       rarity: 'rare', kind: 'baby' },
+    { text: 'おやつ！',     rarity: 'rare', kind: 'baby' },
+  ];
   const HANKO_LABELS = ['済', 'えらい', '1さい', 'ぱちぱち', 'おむつ', 'はなまる'];
+
+  function loadSave() {
+    const def = { bestScore: 0, bestCombo: 0, musouCount: 0, words: [] };
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return def;
+      const p = JSON.parse(raw);
+      return {
+        bestScore: Number(p.bestScore) || 0,
+        bestCombo: Number(p.bestCombo) || 0,
+        musouCount: Number(p.musouCount) || 0,
+        words: Array.isArray(p.words) ? p.words.filter((w) => typeof w === 'string') : [],
+      };
+    } catch { return def; }
+  }
+  function persistSave(data) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(data)); } catch {}
+  }
 
   const PASTEL_CONFETTI = ['#ff9aa2', '#ffdac1', '#ffe88a', '#b5ead7', '#9ad9f5', '#c7b8ff', '#ffaad4', '#ffd06b'];
   const OUTLINE = '#5d453e';
@@ -921,8 +1153,8 @@
       }
     }
 
-    // Crisp dash-slash + ribbon wrap SFX!
-    playSlash(enemyType, combo, isJust, isSecondCushion) {
+    // Crisp dash-slash + ribbon wrap SFX! (extra crystalline chime on secret offbeat JUST!)
+    playSlash(enemyType, combo, isJust, isSecondCushion, isOffbeatJust = false) {
       if (!this._ready()) return;
       const now = this.ctx.currentTime;
       const energy = clamp(combo / 20, 0, 1);
@@ -932,17 +1164,17 @@
       n.buffer = this.noiseBuf;
       const bp = this.ctx.createBiquadFilter();
       bp.type = 'bandpass';
-      bp.frequency.setValueAtTime(isJust ? 4200 : 2800, now);
+      bp.frequency.setValueAtTime(isOffbeatJust ? 4800 : isJust ? 4200 : 2800, now);
       bp.frequency.exponentialRampToValueAtTime(520, now + 0.12);
       bp.Q.value = 1.4;
       const ng = this.ctx.createGain();
-      ng.gain.setValueAtTime(isJust ? 0.34 : 0.24, now);
+      ng.gain.setValueAtTime(isOffbeatJust ? 0.36 : isJust ? 0.34 : 0.24, now);
       ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
       n.connect(bp); bp.connect(ng); ng.connect(this.sfxBus);
       n.start(now); n.stop(now + 0.15);
 
-      // Bright ribbon chime spark ("シャキーン / キラリン")
-      const freqs = isJust ? [1568, 2093, 2637] : [1318.5, 1975.5];
+      // Bright ribbon chime spark ("シャキーン / キラリン" — higher sparkle on purple offbeat JUST!)
+      const freqs = isOffbeatJust ? [2093, 2637, 3136, 4186] : isJust ? [1568, 2093, 2637] : [1318.5, 1975.5];
       freqs.forEach((f, idx) => {
         const o = this.ctx.createOscillator();
         const g = this.ctx.createGain();
@@ -951,10 +1183,10 @@
         o.frequency.setValueAtTime(f * 0.8 * up, now);
         o.frequency.exponentialRampToValueAtTime(f * 1.15 * up, now + 0.05);
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime((isJust ? 0.12 : 0.075) / (idx + 1), now + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+        g.gain.linearRampToValueAtTime((isOffbeatJust ? 0.145 : isJust ? 0.12 : 0.075) / (idx + 1), now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + (isOffbeatJust ? 0.26 : 0.18));
         o.connect(g); g.connect(this.sfxBus);
-        o.start(now); o.stop(now + 0.2);
+        o.start(now); o.stop(now + (isOffbeatJust ? 0.28 : 0.2));
       });
 
       // Cute toy tap/wrap pop
@@ -2215,6 +2447,16 @@
       this.soundBtn = document.getElementById('sound-btn');
       this.soundIconOn = document.getElementById('sound-icon-on');
       this.soundIconOff = document.getElementById('sound-icon-off');
+      this.zukanOverlay = document.getElementById('zukan-overlay');
+      this.zukanGrid = document.getElementById('zukan-grid');
+      this.zukanCountEl = document.getElementById('zukan-count');
+      this.titleBestEl = document.getElementById('title-best');
+      this.titleZukanCntEl = document.getElementById('title-zukan-cnt');
+      this.resZukanCntEl = document.getElementById('res-zukan-cnt');
+      this.newBestBadge = document.getElementById('new-best-badge');
+
+      this.save = loadSave();
+      this._refreshMetaUI();
 
       initLivesIcons();
 
@@ -2292,6 +2534,18 @@
         const m = this.audio.toggleMute();
         this.soundIconOn.style.display = m ? 'none' : '';
         this.soundIconOff.style.display = m ? '' : 'none';
+      });
+      document.getElementById('title-zukan-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._openZukan();
+      });
+      document.getElementById('res-zukan-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._openZukan();
+      });
+      document.getElementById('zukan-close-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this.zukanOverlay.classList.remove('visible');
+      });
+      this.zukanOverlay.addEventListener('click', (e) => {
+        if (e.target === this.zukanOverlay) this.zukanOverlay.classList.remove('visible');
       });
 
       this._onResize();
@@ -2443,8 +2697,31 @@
       document.querySelectorAll('#lives-wrap .life-icon').forEach((el) => el.classList.remove('lost', 'pop'));
       this._syncHUD();
 
-      // Spawn opening wave landing EXACTLY on Bar 2 Beat 1 (beat 4.0 — strong downbeat!)
-      this._spawnWave(4.0);
+      // Gentle breathing start: 4-beat count-in (0..3) -> GO!! (4.0) -> Toy 1 lands cleanly on beat 6.0!
+      this._spawnWave(6.0);
+    }
+
+    _refreshMetaUI() {
+      const unlocked = this.save.words.length;
+      const total = FINISH_CATALOG.length;
+      this.titleBestEl.textContent = String(this.save.bestScore);
+      this.titleZukanCntEl.textContent = `${unlocked}/${total}`;
+      this.resZukanCntEl.textContent = `${unlocked}/${total}`;
+    }
+
+    _openZukan() {
+      const set = new Set(this.save.words);
+      this.zukanCountEl.textContent = `${set.size} / ${FINISH_CATALOG.length}`;
+      this.zukanGrid.innerHTML = '';
+      for (const entry of FINISH_CATALOG) {
+        const has = set.has(entry.text);
+        const div = document.createElement('div');
+        div.className = 'zk-item' + (has ? '' : ' locked') + (entry.rarity === 'rare' ? ' rare' : '');
+        const tagText = entry.rarity === 'rare' ? '★レア' : (entry.kind === 'baby' ? '幼児語' : '決め');
+        div.innerHTML = `<span>${has ? entry.text : '？？？'}</span><span class="zk-tag">${tagText}</span>`;
+        this.zukanGrid.appendChild(div);
+      }
+      this.zukanOverlay.classList.add('visible');
     }
 
     _getMultiplier() {
@@ -2666,7 +2943,23 @@
       }
 
       if (!target) {
-        // ---- WHIFF / MASH PENALTY! (1st: おっとっと! / 2nd: 尻もち life -1!) ----
+        // ---- WHIFF / MASH PENALTY with clear reason! (はやい！ / おそい！ / ぎゃく！ / おっとっと！) ----
+        let reason = 'おっとっと！';
+        let reasonCol = '#d97a26';
+        let oppHasHit = false;
+        let sameEarly = false;
+        let sameLate = false;
+        for (const e of this.enemies) {
+          if (e.state !== 'approach') continue;
+          if (e.type === 'ninja' && !e.feinted && e.beatsLeft < 1.65) continue;
+          if (e.side !== dir && Math.abs(e.beatsLeft) <= goodBeats) oppHasHit = true;
+          if (e.side === dir && e.beatsLeft > goodBeats && e.beatsLeft <= 1.55) sameEarly = true;
+          if (e.side === dir && e.beatsLeft < -goodBeats) sameLate = true;
+        }
+        if (oppHasHit) { reason = 'ぎゃく！'; reasonCol = '#e85d75'; }
+        else if (sameEarly) { reason = 'はやい！'; reasonCol = '#2c97c7'; }
+        else if (sameLate) { reason = 'おそい！'; reasonCol = '#d96b27'; }
+
         this.balanceWarns++;
         this.balanceDecayBeats = 3.0;
         this.player.facing = dir;
@@ -2675,6 +2968,7 @@
           this._triggerHurt(null);
           return;
         }
+        this.balancePill.textContent = `${reason} つぎ空振りで尻もち`;
         this.player.state = 'whiff';
         this.player.stateTimer = 0;
         this.player.scaleX = 1.18; this.player.scaleY = 0.84;
@@ -2685,7 +2979,7 @@
         if (this.rankIndex > 0) this.rankIndex--;
         this.audio.playWhiff();
         this._spawnDust(this.player.x + dir * 22, GROUND_Y, 6);
-        this._spawnPopup(this.player.x, GROUND_Y - 180, 'おっとっと！', '#d97a26', 24);
+        this._spawnPopup(this.player.x, GROUND_Y - 180, reason, reasonCol, 26);
         this._queueRankBpm();
         this._syncHUD(false, prevR > 0 ? 'rank-down' : null);
         return;
@@ -2770,9 +3064,26 @@
         angleJitter: rand(-0.22, 0.22),
       });
 
+      const hitIsOffbeat = Math.abs(target.hitBeat % 1) > 0.25;
+      const isOffbeatJust = isJust && hitIsOffbeat;
       const isSecondCushion = target.type === 'cushion' && target.hp === 1;
-      this.audio.playSlash(target.type, this.combo, isJust, isSecondCushion);
-      this._spawnStars(enemyX, GROUND_Y - 58, isJust ? 8 : 4, isJust ? 1.05 : 0.72);
+      this.audio.playSlash(target.type, this.combo, isJust, isSecondCushion, isOffbeatJust);
+
+      if (isOffbeatJust) {
+        // Extra gratifying purple + gold sparkle explosion for hitting secret offbeat JUST!
+        for (let i = 0; i < 12; i++) {
+          const ang = rand(0, Math.PI * 2);
+          const spd = rand(180, 420);
+          this.particles.push({
+            kind: 'star', x: enemyX, y: GROUND_Y - 58,
+            vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 90,
+            size: rand(12, 20), color: pick(['#c4a2ff', '#ffe878', '#ffffff']),
+            rot: rand(0, Math.PI), vrot: rand(-9, 9), age: 0, life: rand(0.55, 0.95), gravity: 310,
+          });
+        }
+      } else {
+        this._spawnStars(enemyX, GROUND_Y - 58, isJust ? 8 : 4, isJust ? 1.05 : 0.72);
+      }
 
       const mult = this._getMultiplier();
       if (target.hp > 1) {
@@ -2781,9 +3092,9 @@
         target.hitBeat += (target.secondGap ?? 0.5);
         target.scaleX = 0.72; target.scaleY = 1.32;
         target.hopY = -36;
-        const pts = (isJust ? 75 : 50) * mult;
+        const pts = (isOffbeatJust ? 100 : isJust ? 75 : 50) * mult;
         this.score += pts;
-        this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 148, `タッ!`, isJust ? '#e69500' : '#4a9ec7', 24);
+        this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 148, isOffbeatJust ? `ウラ タッ!` : `タッ!`, isOffbeatJust ? '#8e5ce6' : isJust ? '#e69500' : '#4a9ec7', 24);
       } else {
         // Launch upward in a crisp arc to its clean spaced slot, wrapping mid-air!
         const slotIdx = this._pickWrapSlot(dir);
@@ -2801,9 +3112,11 @@
         this.wrapped.push(target);
 
         this.kills++;
-        const pts = (isJust ? 150 : 100) * mult;
+        const pts = (isOffbeatJust ? 200 : isJust ? 150 : 100) * mult;
         this.score += pts;
-        this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 142, isJust ? `JUST! +${pts}` : `GOOD +${pts}`, isJust ? '#e88b00' : '#3ea88e', isJust ? 26 : 21);
+        const popText = isOffbeatJust ? `ウラ JUST! +${pts}` : isJust ? `JUST! +${pts}` : `GOOD +${pts}`;
+        const popCol = isOffbeatJust ? '#7f57d1' : isJust ? '#e88b00' : '#3ea88e';
+        this._spawnPopup(dir * TARGET_RING_DIST, GROUND_Y - 142, popText, popCol, isOffbeatJust ? 29 : isJust ? 26 : 21);
 
         // Wave cleared!
         if (this.enemies.length === 0) {
@@ -2832,10 +3145,23 @@
       this.hitstop = 0;
       this.popups = []; // Clear GOOD/JUST popups so toddler silhouette & brush word stay clean!
 
-      // Pick dramatic kanji OR hilarious 1-2yo toddler gibberish!!
-      const useBaby = Math.random() < 0.56;
-      const word = useBaby ? pick(FINISH_WORDS_BABY) : pick(FINISH_WORDS_SERIOUS);
-      const hanko = pick(HANKO_LABELS);
+      // Roll brush word from catalog (18% chance for ★RARE golden rainbow word!)
+      const rarePool = FINISH_CATALOG.filter((e) => e.rarity === 'rare');
+      const normalPool = FINISH_CATALOG.filter((e) => e.rarity === 'normal');
+      const isRare = Math.random() < 0.18;
+      const entry = isRare ? pick(rarePool) : pick(normalPool);
+      const word = entry.text;
+      const useBaby = entry.kind === 'baby';
+      const hanko = isRare ? '★レア' : pick(HANKO_LABELS);
+
+      // Unlock word in localStorage zukan!
+      const isNew = !this.save.words.includes(word);
+      if (isNew) {
+        this.save.words.push(word);
+      }
+      this.save.musouCount++;
+      persistSave(this.save);
+      this._refreshMetaUI();
 
       this.finisher = {
         isMega,
@@ -2848,6 +3174,8 @@
         bursted: false,
         word,
         useBaby,
+        isRare,
+        isNew,
         hanko,
         slashIdx: 0,
       };
@@ -2999,10 +3327,18 @@
         this.gameOverTimer = 0;
         this.audio.setDuck(0.2);
         this.audio.playGameOver();
+
+        const isNewBest = this.score > this.save.bestScore;
+        if (isNewBest) this.save.bestScore = this.score;
+        if (this.maxCombo > this.save.bestCombo) this.save.bestCombo = this.maxCombo;
+        persistSave(this.save);
+        this._refreshMetaUI();
+
         document.getElementById('res-score').textContent = String(this.score);
-        document.getElementById('res-kills').textContent = String(this.kills);
+        document.getElementById('res-best').textContent = String(this.save.bestScore);
         document.getElementById('res-max-combo').textContent = String(this.maxCombo);
         document.getElementById('res-best-rank').textContent = RANKS[this.bestRankIndex].name;
+        this.newBestBadge.classList.toggle('show', isNewBest && this.score > 0);
         this.retryBtn.disabled = true;
         setTimeout(() => {
           if (this.mode === 'gameover') {
@@ -3413,31 +3749,57 @@
         const alpha = f.bursted ? clamp(1 - (f.age - f.burstAt) / 0.36, 0, 1) : 1;
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.translate(0, 274);
+        ctx.translate(0, 248);
         ctx.scale(popS, popS);
         ctx.rotate(f.useBaby ? -0.04 : 0.02);
 
-        const fontSize = f.word.length >= 4 ? 114 : f.word.length >= 3 ? 142 : 182;
+        const fontSize = f.word.length >= 6 ? 78 : f.word.length >= 5 ? 92 : f.word.length >= 4 ? 108 : f.word.length >= 3 ? 136 : 178;
         ctx.font = `900 ${fontSize}px "Yu Mincho", "Hiragino Mincho ProN", "Hiragino Maru Gothic ProN", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.lineWidth = f.isMega ? 18 : 13;
+        ctx.lineWidth = f.isRare ? 20 : (f.isMega ? 18 : 13);
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = f.isMega ? '#ff7c6e' : '#ffffff';
-        ctx.strokeText(f.word, 0, 0);
-        ctx.fillStyle = f.isMega ? '#fffcf0' : '#ff6b5c';
-        ctx.fillText(f.word, 0, 0);
+        const wordHalfW = ctx.measureText(f.word).width * 0.5;
+        if (f.isRare) {
+          // ★RARE: rainbow halo + gleaming gold gradient brush fill!
+          const rbGrad = ctx.createLinearGradient(-220, -40, 220, 40);
+          rbGrad.addColorStop(0, '#ff80b5');
+          rbGrad.addColorStop(0.33, '#ffe066');
+          rbGrad.addColorStop(0.66, '#7be8ff');
+          rbGrad.addColorStop(1, '#c299ff');
+          ctx.strokeStyle = rbGrad;
+          ctx.strokeText(f.word, 0, 0);
+          const goldGrad = ctx.createLinearGradient(0, -fontSize * 0.45, 0, fontSize * 0.45);
+          goldGrad.addColorStop(0, '#fffce0');
+          goldGrad.addColorStop(0.45, '#ffd84d');
+          goldGrad.addColorStop(1, '#e89614');
+          ctx.fillStyle = goldGrad;
+          ctx.fillText(f.word, 0, 0);
+        } else {
+          ctx.strokeStyle = f.isMega ? '#ff7c6e' : '#ffffff';
+          ctx.strokeText(f.word, 0, 0);
+          ctx.fillStyle = f.isMega ? '#fffcf0' : '#ff6b5c';
+          ctx.fillText(f.word, 0, 0);
+        }
 
-        // Cute red hanko seal stamp tucked beside the brush word (no overlap on 4-char words!)
+        // Cute red (or golden for rare) hanko seal stamp tucked cleanly past word width!
         ctx.save();
-        const hx = f.word.length >= 4 ? fontSize * 2.08 : f.word.length >= 3 ? fontSize * 1.55 : fontSize * 0.78;
-        ctx.translate(hx, fontSize * 0.25);
+        const hx = wordHalfW + 52;
+        ctx.translate(hx, fontSize * 0.16);
         ctx.rotate(0.14);
-        roundRect(ctx, -34, -22, 68, 44, 8);
-        ctx.fillStyle = '#e84c4c'; ctx.fill();
+        roundRect(ctx, -36, -22, 72, 44, 8);
+        ctx.fillStyle = f.isRare ? '#f0a51f' : '#e84c4c'; ctx.fill();
         ctx.strokeStyle = '#fff5ee'; ctx.lineWidth = 3; ctx.stroke();
-        ctx.font = '900 18px "Hiragino Maru Gothic ProN", sans-serif';
+        ctx.font = '900 17px "Hiragino Maru Gothic ProN", sans-serif';
         ctx.fillStyle = '#fff'; ctx.fillText(f.hanko, 0, 2);
+        if (f.isNew) {
+          ctx.translate(0, -34);
+          roundRect(ctx, -28, -12, 56, 22, 99);
+          ctx.fillStyle = '#ff6088'; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.font = '900 12px "Hiragino Maru Gothic ProN", sans-serif';
+          ctx.fillStyle = '#fff'; ctx.fillText('NEW!', 0, -1);
+        }
         ctx.restore();
 
         ctx.restore();
