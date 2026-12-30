@@ -29,31 +29,31 @@
 
 ## 使用フォント・ライセンス
 
-`v2.html` のキメ演出およびシェア画像カードには、以下の筆文字フォントをサブセット化（WOFF2 → Base64埋め込み・外部通信なし）して使用しています。
+`index.html` のキメ演出およびシェア画像カードには、以下の筆文字フォントをサブセット化（WOFF2 → Base64埋め込み・外部通信なし）して使用しています。
 
 - **Yuji Boku（佑字 朴）** Regular 400
 - Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
 - ライセンス: **SIL Open Font License 1.1**（[`licenses/YujiBoku-OFL.txt`](licenses/YujiBoku-OFL.txt)）
 
-### サブセット対象文字（`FINISH_CATALOG` 全22種＋`RANKS` 5種＋タイトル「よちよち無双」＋真・神・計49文字）
+### サブセット対象文字（`FINISH_CATALOG` 全22種＋`RANKS` 5種＋タイトル「よちよち無双」＋真・神・計46文字）
 
 ```text
-ぁあいぅうえおかがくこさしそただちっつなねはばぱぶぷぼぽまみむゃやよるれんー双完整済無真神終閃！？
+ぁあいぅうえおかがくこさそただちっつとなねばぱぶぷぼぽまみむゃやよんー双完整済無真神終閃！？
 ```
 
 ### 決め文字・ランク・タイトル文字を追加したときのサブセット再生成手順
 
-`v2.html` の `FINISH_CATALOG`・`RANKS`・タイトル文字・演出漢字に新しい文字を追加した場合、以下の手順でサブセットを作り直してください（Python + `fontTools` + `brotli` が必要）。
+`index.html` の `FINISH_CATALOG`・`RANKS`・タイトル文字・演出漢字に新しい文字を追加した場合、以下の手順でサブセットを作り直してください（Python + `fontTools` + `brotli` が必要）。
 
 1. `YujiBoku-Regular.ttf`（[google/fonts `ofl/yujiboku`](https://github.com/google/fonts/tree/main/ofl/yujiboku) など）を用意する
 2. 必要パッケージを導入する: `pip install fonttools brotli`
-3. `v2.html` の `FINISH_CATALOG`・`RANKS`・追加文字列から重複なしの文字一覧を抽出し、WOFF2 サブセットを生成して Base64 化する:
+3. `index.html` の `FINISH_CATALOG`・`RANKS`・追加文字列から重複なしの文字一覧を抽出し、WOFF2 サブセットを生成して Base64 化する:
 
 ```python
 import base64, re
 from fontTools import subset
 
-src = open('v2.html', encoding='utf-8').read()
+src = open('index.html', encoding='utf-8').read()
 m_cat = re.search(r'const FINISH_CATALOG = \[(.*?)\];', src, re.S)
 m_ranks = re.search(r'const RANKS = \[(.*?)\];', src, re.S)
 texts = re.findall(r"text:\s*'([^']+)'", m_cat.group(1))
@@ -77,4 +77,4 @@ print('chars:', len(char_str), char_str)
 print('b64_len:', len(b64))
 ```
 
-4. 生成された Base64 文字列で `v2.html` 内の `@font-face` の `src: url(data:font/woff2;base64,...)` を差し替え、あわせて直前コメントの文字一覧・文字数と本 README の一覧を更新する
+4. 生成された Base64 文字列で `index.html` 内の `@font-face` の `src: url(data:font/woff2;base64,...)` を差し替え、あわせて直前コメントの文字一覧・文字数と本 README の一覧を更新する
