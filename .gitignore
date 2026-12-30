@@ -4,6 +4,8 @@ title_logo.png
 message_for_muse.md
 v1_prototype.html
 _tmp_*.html
+.wrangler
+node_modules
 *.log
 .DS_Store
 Thumbs.db

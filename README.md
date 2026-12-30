@@ -4,7 +4,7 @@
 
 ## 遊ぶ（公開URL）
 
-- **メイン（全部盛り版）**: https://shirogohaaaann201.github.io/yochiyochi-musou/ （Cloudflare 公開時はルート `/` で開きます）
+- **メイン（全部盛り版・ランキング対応）**: https://yochiyochi-musou.shirogohaaaann.workers.dev/ （ミラー: https://shirogohaaaann201.github.io/yochiyochi-musou/ ）
 - 旧 `/v2.html` へアクセスした場合も自動的に `/` へリダイレクトされます
 
 ## 操作
@@ -16,7 +16,8 @@
 
 ## ファイル構成
 
-- `index.html` — メイン（全部盛り版：1曲のまま加速・過剰化するチップチューン／ディスコFEVER、だるま・クッション・忍びウサギ・同時ペア、色×表裏ビート、4ページ図解モーダル、むそう限定・瞬獄殺フィニッシュ、きめ文字ずかん・★レア決め文字・黄金おむつ・称号・シェア画像カード・タイトルミニデモ）
+- `index.html` — メイン（全部盛り版：1曲のまま加速・過剰化するチップチューン／ディスコFEVER、だるま・クッション・忍びウサギ・同時ペア、色×表裏ビート、4ページ図解モーダル、むそう限定・瞬獄殺フィニッシュ、きめ文字ずかん・★レア決め文字・黄金おむつ・称号・シェア画像カード・タイトルミニデモ・オンラインランキング）
+- `wrangler.jsonc` / `src/worker.js` / `schema.sql` — Cloudflare Workers + D1（`yochiyochi-ranking`）オンラインランキング API（`/api/ranking`, `/api/health`）。`.assetsignore` で公開アセットから除外済み
 - `v2.html` — 旧URL・ブックマーク・既存PWA互換用のリダイレクト（`./` へ移動）
 - `.gitignore` / `.assetsignore` — ローカル生素材や試作退避ファイル等をリポジトリ・Cloudflareアップロードから除外
 - `manifest.webmanifest` / `sw.js` / `favicon.ico` / `icons/` — PWA設定・ネットワーク優先Service Worker・正方形ロゴから生成したホーム画面アイコン（`icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png`）＆顔寄りファビコン（`favicon.ico`, `icons/favicon-32.png`）

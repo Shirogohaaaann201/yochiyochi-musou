@@ -14,8 +14,8 @@
 <meta property="og:locale" content="ja_JP">
 <meta property="og:title" content="よちよち無双 v2 — 1〜2歳児のお片付け無双！">
 <meta property="og:description" content="ビート×すれ違い×お片付け瞬獄殺！1〜2歳児がおもちゃ相手に無駄にスタイリッシュに決める無料ブラウザ・リズムアクション。">
-<meta property="og:url" content="https://shirogohaaaann201.github.io/yochiyochi-musou/">
-<meta property="og:image" content="https://shirogohaaaann201.github.io/yochiyochi-musou/assets/ogp.jpg">
+<meta property="og:url" content="https://yochiyochi-musou.shirogohaaaann.workers.dev/">
+<meta property="og:image" content="https://yochiyochi-musou.shirogohaaaann.workers.dev/assets/ogp.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -23,7 +23,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="よちよち無双 v2 — 1〜2歳児のお片付け無双！">
 <meta name="twitter:description" content="ビート×すれ違い×お片付け瞬獄殺！1〜2歳児がおもちゃ相手に無駄にスタイリッシュに決める無料ブラウザ・リズムアクション。">
-<meta name="twitter:image" content="https://shirogohaaaann201.github.io/yochiyochi-musou/assets/ogp.jpg">
+<meta name="twitter:image" content="https://yochiyochi-musou.shirogohaaaann.workers.dev/assets/ogp.jpg">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="shortcut icon" href="./favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
@@ -533,10 +533,10 @@
     .title-logo-img { height: clamp(92px, 39vh, 176px); max-width: min(76vw, 380px); filter: drop-shadow(0 5px 12px rgba(93, 69, 62, 0.2)); }
     .title-v2 { font-size: 11px; padding: 2px 7px; right: 5%; top: 14%; }
     .title-cta-area { margin-bottom: 2px; gap: 3px; }
-    .title-cta-row { gap: 8px; flex-wrap: nowrap; }
-    .title-cta-area .btn-primary { font-size: 16px; padding: 5px 28px; box-shadow: 0 3px 0 var(--ink), 0 6px 12px rgba(93, 69, 62, 0.2); }
-    .title-cta-area .meta-pill { font-size: 10.5px; padding: 3px 10px; }
-    .title-cta-area .btn-sub { font-size: 10.5px; padding: 3px 11px; }
+    .title-cta-row { gap: 5px; flex-wrap: nowrap; }
+    .title-cta-area .btn-primary { font-size: 15.5px; padding: 5px 22px; box-shadow: 0 3px 0 var(--ink), 0 6px 12px rgba(93, 69, 62, 0.2); white-space: nowrap; }
+    .title-cta-area .meta-pill { font-size: 10px; padding: 3px 9px; white-space: nowrap; }
+    .title-cta-area .btn-sub { font-size: 10px; padding: 3px 9px; white-space: nowrap; }
     .title-controls { font-size: 9.5px; padding: 2px 10px; gap: 6px; }
     .title-sound { width: 38px; height: 38px; }
     /* Modal compact rules live at bottom of stylesheet after base rules so cascade wins! */
@@ -667,10 +667,15 @@
     .title-cta-area { margin-bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)); }
     .title-cta-row {
       display: grid;
-      grid-template-columns: auto auto;
+      grid-template-columns: repeat(3, auto);
       justify-content: center;
       justify-items: center;
-      gap: 8px 10px;
+      gap: 7px 7px;
+    }
+    .title-cta-row .btn-sub {
+      font-size: 11px;
+      padding: 4px 10px;
+      white-space: nowrap;
     }
     .title-cta-row #start-btn {
       grid-column: 1 / -1;
@@ -1233,6 +1238,262 @@
     .help-dot { width: 8px; height: 8px; }
     .help-dot.active { width: 20px; }
   }
+
+  /* Online Ranking Submit Bar (Game Over) & TOP20 Modal */
+  .rank-submit {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 10px;
+    border-radius: 16px;
+    background: rgba(255, 245, 224, 0.85);
+    border: 2px solid rgba(232, 139, 85, 0.35);
+    pointer-events: auto;
+  }
+  .rank-submit.hidden { display: none; }
+  .rank-submit-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .rank-name-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 36px;
+    border: 2px solid rgba(93, 69, 62, 0.28);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--ink);
+    font-family: var(--font-round);
+    font-size: 16px; /* >=16px prevents iOS Safari auto-zoom on focus! */
+    font-weight: 800;
+    padding: 2px 12px;
+    outline: none;
+    touch-action: manipulation;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .rank-name-input::placeholder { color: rgba(93, 69, 62, 0.42); font-size: 13px; }
+  .rank-name-input:focus { border-color: var(--coral); box-shadow: 0 0 0 3px rgba(255, 140, 122, 0.24); }
+  .btn-rank-send {
+    flex-shrink: 0;
+    border: 2.5px solid var(--ink);
+    background: linear-gradient(180deg, #ffae9e 0%, #ff8270 100%);
+    color: #fff;
+    font-family: var(--font-round);
+    font-size: 12.5px;
+    font-weight: 900;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    box-shadow: 0 3px 0 rgba(93, 69, 62, 0.26);
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .btn-rank-send:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(93, 69, 62, 0.26); }
+  .btn-rank-send:disabled { opacity: 0.55; cursor: default; }
+  .rank-submit-msg {
+    font-size: 11.5px;
+    font-weight: 900;
+    color: var(--ink-soft);
+    min-height: 15px;
+    line-height: 1.3;
+    text-align: center;
+  }
+  .rank-submit-msg.ok { color: #d65545; }
+  .rank-submit-msg.err { color: #b54558; }
+
+  #ranking-overlay {
+    background: rgba(58, 42, 48, 0.44);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 45;
+  }
+  .ranking-card {
+    background: var(--card);
+    border: 3.5px solid var(--ink);
+    border-radius: 26px;
+    padding: 15px 16px 14px;
+    width: min(94vw, 520px);
+    max-height: min(86dvh, 560px);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    box-shadow: 0 10px 0 rgba(93, 69, 62, 0.18), 0 18px 34px rgba(93, 69, 62, 0.22);
+    pointer-events: auto;
+  }
+  .ranking-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ranking-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(93, 69, 62, 0.08);
+    border-radius: 999px;
+    padding: 3px;
+  }
+  .ranking-tab {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-family: var(--font-round);
+    font-size: 12.5px;
+    font-weight: 900;
+    padding: 5px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    touch-action: manipulation;
+    white-space: nowrap;
+  }
+  .ranking-tab.active {
+    background: #fff;
+    color: var(--coral-deep);
+    box-shadow: 0 2px 6px rgba(93, 69, 62, 0.14);
+  }
+  .ranking-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+  .ranking-refresh {
+    border: 2px solid rgba(93, 69, 62, 0.2);
+    background: #fff;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 900;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  .ranking-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 3px 4px 2px;
+    min-height: 110px;
+  }
+  .rk-row {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 2px solid rgba(93, 69, 62, 0.11);
+    border-radius: 14px;
+    padding: 6px 10px;
+  }
+  .rk-row.is-mine {
+    background: linear-gradient(90deg, #fff5cf, #ffe9e3);
+    border-color: #f0a462;
+    box-shadow: 0 2px 8px rgba(240, 164, 98, 0.28);
+  }
+  .rk-pos {
+    width: 34px;
+    height: 28px;
+    border-radius: 10px;
+    background: rgba(93, 69, 62, 0.08);
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .rk-pos.top1 { background: linear-gradient(180deg, #ffe98a, #f4b732); color: #6e4100; border: 1.5px solid #d48c0a; }
+  .rk-pos.top2 { background: linear-gradient(180deg, #f2f5fa, #c6cfdd); color: #414d61; border: 1.5px solid #96a4b8; }
+  .rk-pos.top3 { background: linear-gradient(180deg, #ffdcc2, #d89566); color: #5b2c0c; border: 1.5px solid #b56c3b; }
+  .rk-main { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .rk-name-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .rk-name {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rk-mine-chip {
+    flex-shrink: 0;
+    font-size: 9px;
+    font-weight: 900;
+    padding: 0 5px;
+    border-radius: 99px;
+    background: #ff7c6e;
+    color: #fff;
+  }
+  .rk-sub {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rk-right { text-align: right; flex-shrink: 0; }
+  .rk-score {
+    font-size: 16px;
+    font-weight: 900;
+    color: #e06354;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .rk-combo {
+    font-size: 9.5px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .ranking-empty {
+    text-align: center;
+    padding: 24px 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+  @media (max-height: 500px) {
+    .result-card { padding: 9px 14px 10px; gap: 5px; max-height: calc(100dvh - 82px); }
+    .rank-submit { padding: 4px 8px; gap: 2px; }
+    .rank-name-input { height: 30px; }
+    .btn-rank-send { height: 30px; font-size: 11.5px; padding: 0 11px; }
+    .rank-submit-msg { font-size: 10.5px; min-height: 13px; }
+    .ranking-card {
+      width: min(94vw, 620px);
+      max-height: calc(100dvh - 14px);
+      padding: 9px 13px 10px;
+      gap: 5px;
+      border-radius: 20px;
+    }
+    .ranking-head .zukan-title { font-size: 15.5px; }
+    .ranking-tab { font-size: 11.5px; padding: 3px 11px; }
+    .rk-row { padding: 4px 8px; gap: 6px; }
+    .rk-name { font-size: 12.5px; }
+    .rk-score { font-size: 14.5px; }
+    .ranking-list { min-height: 72px; }
+  }
 </style>
 </head>
 <body>
@@ -1307,6 +1568,7 @@
         <button id="start-btn" class="btn-primary" type="button">はじめる</button>
         <button id="title-help-btn" class="btn-sub" type="button">あそびかた</button>
         <button id="title-zukan-btn" class="btn-sub" type="button">ずかん <span id="title-zukan-cnt">0/22</span></button>
+        <button id="title-ranking-btn" class="btn-sub" type="button">ランキング</button>
       </div>
       <div class="title-controls">
         <span>♪ リングに来たら敵の側を両手タップ（← / →）</span>
@@ -1343,10 +1605,18 @@
             <div class="stat-value" id="res-best-rank">よちよち</div>
           </div>
         </div>
+        <form id="rank-submit-form" class="rank-submit hidden" autocomplete="off">
+          <div class="rank-submit-row">
+            <input id="rank-name-input" class="rank-name-input" type="text" maxlength="12" placeholder="なまえ (12文字まで)" aria-label="ランキングに載せるなまえ" enterkeyhint="send">
+            <button id="rank-submit-btn" class="btn-rank-send" type="submit">のせる！</button>
+          </div>
+          <div class="rank-submit-msg" id="rank-submit-msg">ランキングにのせよう！</div>
+        </form>
         <div class="result-actions">
           <button id="retry-btn" class="btn-primary" type="button">もういちど</button>
           <button id="share-open-btn" class="btn-sub" type="button">シェア画像</button>
           <button id="res-zukan-btn" class="btn-sub" type="button">ずかん <span id="res-zukan-cnt">0/22</span></button>
+          <button id="res-ranking-btn" class="btn-sub" type="button">ランキング</button>
         </div>
       </div>
       <aside class="ad-slot" id="ad-slot" aria-label="広告">
@@ -1416,6 +1686,27 @@
     </div>
   </div>
 
+  <div id="ranking-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="ranking-modal-title">
+    <div class="ranking-card">
+      <div class="zukan-head ranking-head">
+        <h3 class="zukan-title" id="ranking-modal-title">ランキング TOP20</h3>
+        <button id="ranking-close-btn" class="btn-sub" type="button">とじる</button>
+      </div>
+      <div class="ranking-controls">
+        <div class="ranking-tabs" role="tablist" aria-label="ランキング期間">
+          <button class="ranking-tab active" type="button" role="tab" aria-selected="true" data-scope="today">きょう</button>
+          <button class="ranking-tab" type="button" role="tab" aria-selected="false" data-scope="all">れきだい</button>
+        </div>
+        <div class="ranking-meta">
+          <span id="ranking-day-label">日本時間</span>
+          <button id="ranking-refresh-btn" class="ranking-refresh" type="button" aria-label="更新" title="更新">↻</button>
+        </div>
+      </div>
+      <div class="ranking-list" id="ranking-list"></div>
+      <p class="zukan-note">スコアを登録すると全国のみんなと競えるよ！（きょう＝毎日0時リセット）</p>
+    </div>
+  </div>
+
   <div id="rotate-hint">よこむき画面で もっとあそびやすいよ</div>
 </div>
 
@@ -1475,6 +1766,9 @@
 
   // Shun Goku Satsu dramatic brush word catalog (6 serious + 10 toddler + 6 RARE!)
   const SAVE_KEY = 'yochiyochi_musou_v2_save';
+  const RANKING_API_BASE = location.hostname === 'shirogohaaaann201.github.io'
+    ? 'https://yochiyochi-musou.shirogohaaaann.workers.dev'
+    : '';
   const FINISH_CATALOG = [
     // 通常・真面目 (6)
     { text: '済', rarity: 'normal', kind: 'serious' },
@@ -1505,7 +1799,7 @@
   const HANKO_LABELS = ['済', 'えらい', '1さい', 'ぱちぱち', 'おむつ', 'はなまる'];
 
   function loadSave() {
-    const def = { bestScore: 0, bestCombo: 0, musouCount: 0, words: [], seenHelp: false };
+    const def = { bestScore: 0, bestCombo: 0, musouCount: 0, words: [], seenHelp: false, playerName: '' };
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return def;
@@ -1516,6 +1810,7 @@
         musouCount: Number(p.musouCount) || 0,
         words: Array.isArray(p.words) ? p.words.filter((w) => typeof w === 'string') : [],
         seenHelp: !!p.seenHelp,
+        playerName: typeof p.playerName === 'string' ? [...p.playerName].slice(0, 12).join('') : '',
       };
     } catch { return def; }
   }
@@ -3454,6 +3749,20 @@
       this.adSlotEl = document.getElementById('ad-slot');
       this.adBoxEl = document.getElementById('ad-box');
       this.adInitialized = false;
+      this.rankingOverlay = document.getElementById('ranking-overlay');
+      this.rankingListEl = document.getElementById('ranking-list');
+      this.rankingDayLabelEl = document.getElementById('ranking-day-label');
+      this.rankingTabEls = Array.from(document.querySelectorAll('#ranking-overlay .ranking-tab'));
+      this.rankSubmitForm = document.getElementById('rank-submit-form');
+      this.rankNameInput = document.getElementById('rank-name-input');
+      this.rankSubmitBtn = document.getElementById('rank-submit-btn');
+      this.rankSubmitMsgEl = document.getElementById('rank-submit-msg');
+      this.rankingOpen = false;
+      this.rankingScope = 'today';
+      this.lastSubmittedId = null;
+      this.runSubmitted = false;
+      this.rankSubmitting = false;
+      this.rankingReqSeq = 0;
 
       this.save = loadSave();
       this._refreshMetaUI();
@@ -3581,14 +3890,14 @@
       this.canvas.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
       document.addEventListener('touchmove', (e) => {
-        const inScrollable = e.target && e.target.closest && e.target.closest('.zukan-grid, .share-card-box, .result-card, .help-card');
+        const inScrollable = e.target && e.target.closest && e.target.closest('.zukan-grid, .share-card-box, .result-card, .help-card, .ranking-card, .ranking-list');
         if (this.mode === 'playing' || !inScrollable) {
           e.preventDefault();
         }
       }, { passive: false });
       document.addEventListener('touchend', (e) => {
         const now = performance.now();
-        const inControl = e.target.closest && e.target.closest('button, a, .zukan-grid, .share-card-box, .result-card, .help-card, .ad-slot');
+        const inControl = e.target.closest && e.target.closest('button, a, input, .zukan-grid, .share-card-box, .result-card, .help-card, .ranking-card, .ranking-list, .ad-slot');
         if (!inControl && e.target !== this.canvas && now - this._lastTouchEndMs < 400) {
           e.preventDefault();
         }
@@ -3661,6 +3970,33 @@
       });
       this.shareOverlay.addEventListener('click', (e) => {
         if (e.target === this.shareOverlay) this.shareOverlay.classList.remove('visible');
+      });
+      document.getElementById('title-ranking-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._openRanking(this.rankingScope);
+      });
+      document.getElementById('res-ranking-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._openRanking(this.rankingScope);
+      });
+      document.getElementById('ranking-close-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._closeRanking();
+      });
+      this.rankingOverlay.addEventListener('click', (e) => {
+        if (e.target === this.rankingOverlay) this._closeRanking();
+      });
+      this.rankingTabEls.forEach((tab) => {
+        tab.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._switchRankingScope(tab.dataset.scope === 'all' ? 'all' : 'today');
+        });
+      });
+      document.getElementById('ranking-refresh-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        this._fetchRanking(this.rankingScope);
+      });
+      this.rankSubmitForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this._submitScore();
       });
 
       this._onResize();
@@ -3841,6 +4177,10 @@
       this.zukanOverlay.classList.remove('visible');
       this.shareOverlay.classList.remove('visible');
       this._closeHelp();
+      this._closeRanking();
+      this.lastSubmittedId = null;
+      this.runSubmitted = false;
+      this.rankSubmitting = false;
       this.hudEl.classList.add('visible');
       this.tapHintsEl.classList.remove('hidden');
       this.balancePill.textContent = 'おっとっと！ つぎ空振りで尻もち';
@@ -4205,6 +4545,166 @@
       this.zukanGrid.scrollTop = 0;
     }
 
+    _openRanking(scope = 'today') {
+      this.rankingOpen = true;
+      this.rankingOverlay.classList.add('visible');
+      this._switchRankingScope(scope === 'all' ? 'all' : 'today');
+    }
+
+    _closeRanking() {
+      this.rankingOpen = false;
+      if (this.rankingOverlay) this.rankingOverlay.classList.remove('visible');
+    }
+
+    _switchRankingScope(scope) {
+      this.rankingScope = scope;
+      this.rankingTabEls.forEach((btn) => {
+        const active = btn.dataset.scope === scope;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      this._fetchRanking(scope);
+    }
+
+    async _fetchRanking(scope) {
+      const reqId = ++this.rankingReqSeq;
+      this.rankingListEl.scrollTop = 0;
+      this.rankingListEl.innerHTML = '';
+      const loading = document.createElement('div');
+      loading.className = 'ranking-empty';
+      loading.textContent = 'よみこみちゅう…';
+      this.rankingListEl.appendChild(loading);
+      try {
+        const res = await fetch(`${RANKING_API_BASE}/api/ranking?scope=${encodeURIComponent(scope)}`, {
+          cache: 'no-store',
+        });
+        const data = await res.json();
+        if (reqId !== this.rankingReqSeq) return;
+        if (!res.ok || !data || !data.ok) {
+          throw new Error((data && data.error) || 'load_failed');
+        }
+        if (data.dayJst) {
+          this.rankingDayLabelEl.textContent = scope === 'today' ? `${data.dayJst} (JST)` : 'ぜんきかん';
+        }
+        this._renderRankingRows(Array.isArray(data.items) ? data.items : []);
+      } catch {
+        if (reqId !== this.rankingReqSeq) return;
+        this.rankingListEl.innerHTML = '';
+        const err = document.createElement('div');
+        err.className = 'ranking-empty';
+        err.textContent = 'ランキングをよみこめなかったよ… ↻ でもういちどためしてね！';
+        this.rankingListEl.appendChild(err);
+      }
+    }
+
+    _renderRankingRows(items) {
+      this.rankingListEl.innerHTML = '';
+      if (!items.length) {
+        const empty = document.createElement('div');
+        empty.className = 'ranking-empty';
+        empty.textContent = 'まだ記録がないよ！\nいちばん乗りしよう！';
+        empty.style.whiteSpace = 'pre-line';
+        this.rankingListEl.appendChild(empty);
+        return;
+      }
+      for (const item of items) {
+        const row = document.createElement('div');
+        const isMine = this.lastSubmittedId !== null && item.id === this.lastSubmittedId;
+        row.className = 'rk-row' + (isMine ? ' is-mine' : '');
+
+        const pos = document.createElement('div');
+        pos.className = 'rk-pos' + (item.rank === 1 ? ' top1' : item.rank === 2 ? ' top2' : item.rank === 3 ? ' top3' : '');
+        pos.textContent = String(item.rank);
+
+        const main = document.createElement('div');
+        main.className = 'rk-main';
+        const nameLine = document.createElement('div');
+        nameLine.className = 'rk-name-line';
+        const nm = document.createElement('span');
+        nm.className = 'rk-name';
+        nm.textContent = item.name;
+        nameLine.appendChild(nm);
+        if (isMine) {
+          const mine = document.createElement('span');
+          mine.className = 'rk-mine-chip';
+          mine.textContent = 'あなた';
+          nameLine.appendChild(mine);
+        }
+        const sub = document.createElement('div');
+        sub.className = 'rk-sub';
+        sub.textContent = `${item.rankName || RANKS[item.bestRank]?.name || 'よちよち'} / ${item.shogo || ''}`;
+        main.appendChild(nameLine);
+        main.appendChild(sub);
+
+        const right = document.createElement('div');
+        right.className = 'rk-right';
+        const sc = document.createElement('div');
+        sc.className = 'rk-score';
+        sc.textContent = Number(item.score).toLocaleString('ja-JP');
+        const cb = document.createElement('div');
+        cb.className = 'rk-combo';
+        cb.textContent = `${item.maxCombo}コンボ`;
+        right.appendChild(sc);
+        right.appendChild(cb);
+
+        row.appendChild(pos);
+        row.appendChild(main);
+        row.appendChild(right);
+        this.rankingListEl.appendChild(row);
+      }
+    }
+
+    async _submitScore() {
+      if (this.runSubmitted || this.rankSubmitting || this.score <= 0 || this.kills <= 0) return;
+      const rawName = (this.rankNameInput.value || '').trim();
+      const name = [...rawName].slice(0, 12).join('');
+      if (!name) {
+        this.rankSubmitMsgEl.className = 'rank-submit-msg err';
+        this.rankSubmitMsgEl.textContent = 'なまえを入力してね！';
+        this.rankNameInput.focus();
+        return;
+      }
+      this.rankSubmitting = true;
+      this.rankSubmitBtn.disabled = true;
+      this.rankSubmitMsgEl.className = 'rank-submit-msg';
+      this.rankSubmitMsgEl.textContent = 'そうしんちゅう…';
+      try {
+        const res = await fetch(`${RANKING_API_BASE}/api/ranking`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            score: this.score,
+            maxCombo: Math.max(1, this.maxCombo),
+            bestRank: this.bestRankIndex,
+            shogo: this.currentShogo,
+            kills: this.kills,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data || !data.ok) {
+          throw new Error((data && data.error) || 'とうろくできなかったよ');
+        }
+        this.save.playerName = data.entry?.name || name;
+        persistSave(this.save);
+        this.lastSubmittedId = data.id;
+        this.runSubmitted = true;
+        this.rankNameInput.disabled = true;
+        this.rankSubmitBtn.textContent = '登録ずみ';
+        this.rankSubmitMsgEl.className = 'rank-submit-msg ok';
+        this.rankSubmitMsgEl.textContent = `きょう ${data.todayRank}位 ／ れきだい ${data.allRank}位！`;
+        this.rankingScope = 'today';
+      } catch (err) {
+        this.rankSubmitBtn.disabled = false;
+        this.rankSubmitMsgEl.className = 'rank-submit-msg err';
+        this.rankSubmitMsgEl.textContent = err instanceof Error && err.message
+          ? err.message
+          : 'つうしんエラー… もういちどためしてね';
+      } finally {
+        this.rankSubmitting = false;
+      }
+    }
+
     _getMultiplier() {
       return this.feverActive ? 8 : Math.min(5, 1 + Math.floor(this.combo / 5));
     }
@@ -4450,6 +4950,13 @@
 
     _onKeyDown(e) {
       if (e.repeat) return;
+      if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      if (this.rankingOpen) {
+        if (e.code === 'Escape') { e.preventDefault(); this._closeRanking(); }
+        else if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); this._switchRankingScope('today'); }
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); this._switchRankingScope('all'); }
+        return;
+      }
       if (this.helpOpen) {
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); this._setHelpPage(this.helpPage - 1); }
         else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); this._setHelpPage(this.helpPage + 1); }
@@ -5296,6 +5803,16 @@
         document.getElementById('res-max-combo').textContent = String(this.maxCombo);
         document.getElementById('res-best-rank').textContent = RANKS[this.bestRankIndex].name;
         this.newBestBadge.classList.toggle('show', isNewBest && this.score > 0);
+        const canSubmit = this.score > 0 && this.kills > 0;
+        this.rankSubmitForm.classList.toggle('hidden', !canSubmit);
+        if (canSubmit) {
+          this.rankNameInput.value = this.save.playerName || '';
+          this.rankNameInput.disabled = false;
+          this.rankSubmitBtn.disabled = false;
+          this.rankSubmitBtn.textContent = 'のせる！';
+          this.rankSubmitMsgEl.className = 'rank-submit-msg';
+          this.rankSubmitMsgEl.textContent = 'ランキングにのせよう！';
+        }
         this.retryBtn.disabled = true;
         setTimeout(() => {
           if (this.mode === 'gameover') {
