@@ -1,6 +1,6 @@
 # よちよち無双（仮）
 
-1〜2歳児くらいの幼児が、おもちゃ相手に無駄にスタイリッシュなアクションを決めるブラウザゲーム試作です（単一HTML・Canvas 2D描画・Web Audioシンセ音、画像素材なし）。
+1〜2歳児くらいの幼児が、おもちゃ相手に無駄にスタイリッシュなアクションを決めるブラウザゲーム試作です（Canvas 2D描画・Web Audioシンセ音、ロゴ／アイコンのみ軽量アセット使用）。
 
 ## 遊ぶ（GitHub Pages）
 
@@ -18,7 +18,8 @@
 
 - `index.html` — v1（居合の「静と動」試作）
 - `v2.html` — v2（1曲のまま加速・過剰化するチップチューン、すれ違いダッシュ、リボン仮止め、色×表裏ビート、むそう限定・瞬獄殺フィニッシュ、きめ文字ずかん・★レア決め文字・黄金おむつ・称号・シェア画像カード・タイトルミニデモ）
-- `manifest.webmanifest` / `sw.js` / `icons/` / `assets/` — PWA設定・ネットワーク優先Service Worker・アプリアイコン・軽量WebPタイトルロゴ
+- `manifest.webmanifest` / `sw.js` / `favicon.ico` / `icons/` — PWA設定・ネットワーク優先Service Worker・正方形ロゴから生成したホーム画面アイコン（`icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png`）＆顔寄りファビコン（`favicon.ico`, `icons/favicon-32.png`）
+- `assets/` — 軽量化済み画像アセット（`title_logo.webp`: タイトルロゴ、`logo_stamp.webp`: リザルト＆シェアカード用スタンプ、`ogp.jpg`: SNSリンクカード用 1200×630、`cover_square.jpg`: 外部投稿・SNSアイコン用 1024×1024 正方形カバー）
 - `licenses/YujiBoku-OFL.txt` — 埋め込みフォント「Yuji Boku」のSIL Open Font License 1.1全文
 
 ## ホーム画面に追加（PWA）

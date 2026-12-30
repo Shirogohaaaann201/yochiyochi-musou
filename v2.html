@@ -8,7 +8,25 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="よちよち無双">
 <meta name="theme-color" content="#ff8c7a">
+<meta name="description" content="1〜2歳児がおもちゃ相手に無駄にスタイリッシュなお片付けを決める無料ブラウザ・リズムアクション。スマホ両手タップ＆PC←→キー対応！">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="よちよち無双 v2">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="よちよち無双 v2 — 1〜2歳児のお片付け無双！">
+<meta property="og:description" content="ビート×すれ違い×お片付け瞬獄殺！1〜2歳児がおもちゃ相手に無駄にスタイリッシュに決める無料ブラウザ・リズムアクション。">
+<meta property="og:url" content="https://shirogohaaaann201.github.io/yochiyochi-musou/v2.html">
+<meta property="og:image" content="https://shirogohaaaann201.github.io/yochiyochi-musou/assets/ogp.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="よちよち無双 v2 のキービジュアル">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="よちよち無双 v2 — 1〜2歳児のお片付け無双！">
+<meta name="twitter:description" content="ビート×すれ違い×お片付け瞬獄殺！1〜2歳児がおもちゃ相手に無駄にスタイリッシュに決める無料ブラウザ・リズムアクション。">
+<meta name="twitter:image" content="https://shirogohaaaann201.github.io/yochiyochi-musou/assets/ogp.jpg">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="shortcut icon" href="./favicon.ico">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 <link rel="preload" as="image" href="./assets/title_logo.webp">
@@ -545,6 +563,14 @@
     0% { transform: scale(0.84) translateY(16px); opacity: 0; }
     100% { transform: scale(1) translateY(0); opacity: 1; }
   }
+  .result-head { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .result-logo-emblem {
+    width: clamp(50px, 11vw, 66px);
+    height: auto;
+    display: block;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 3px rgba(93, 69, 62, 0.16));
+  }
   .result-title { margin: 0; font-size: clamp(24px, 4.5vw, 32px); font-weight: 900; letter-spacing: 0.08em; color: var(--coral-deep); }
   .result-sub { margin: -7px 0 0; font-size: 12px; font-weight: 800; color: var(--ink-soft); }
   .result-grid { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
@@ -918,6 +944,8 @@
       border-radius: 22px;
       overflow-y: auto;
     }
+    .result-head { gap: 8px; }
+    .result-logo-emblem { width: 46px; }
     .result-title { font-size: 22px; }
     .shogo-badge { font-size: 12px; padding: 2px 12px; margin: -4px 0 -2px; }
     .result-grid { grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1022,7 +1050,10 @@
 
   <div id="gameover-overlay" class="overlay">
     <div class="result-card">
-      <h2 class="result-title">おしまい！</h2>
+      <div class="result-head">
+        <img class="result-logo-emblem" src="./assets/logo_stamp.webp" alt="">
+        <h2 class="result-title">おしまい！</h2>
+      </div>
       <div class="new-best-badge" id="new-best-badge">★ ベストこうしん！ ★</div>
       <div class="shogo-badge" id="res-shogo">称号：よちよち剣士</div>
       <div class="result-grid">
@@ -3092,6 +3123,10 @@
         document.fonts.load('400 96px "Yuji Boku"', sample).catch(() => {});
       }
 
+      // Preload lightweight square logo stamp for Share Card top-left branding
+      this.logoStampImg = new Image();
+      this.logoStampImg.src = './assets/logo_stamp.webp';
+
       // Per-run stats for shogo & share card
       this.justStreak = 0;
       this.offbeatJusts = 0;
@@ -4247,20 +4282,44 @@
       }
       g.stroke();
 
-      // Header branding
-      g.font = '900 32px "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif';
-      g.fillStyle = isDark ? '#ffe399' : '#ff7c6e';
-      g.textAlign = 'left'; g.textBaseline = 'middle';
-      g.fillText('よちよち無双 v2', 64, 78);
+      // Header branding (logo stamp + mint v2 pill, with text fallback)
+      let badgeX = 336;
+      if (this.logoStampImg && this.logoStampImg.complete && this.logoStampImg.naturalWidth > 0) {
+        const stampH = 104;
+        const stampW = Math.round(stampH * (this.logoStampImg.naturalWidth / this.logoStampImg.naturalHeight));
+        g.save();
+        g.shadowColor = isDark ? 'rgba(0,0,0,0.40)' : 'rgba(93,69,62,0.18)';
+        g.shadowBlur = 10;
+        g.shadowOffsetY = 4;
+        g.drawImage(this.logoStampImg, 52, 34, stampW, stampH);
+        g.restore();
+
+        const vx = 52 + stampW + 10;
+        const vy = 62;
+        const vw = 50;
+        const vh = 32;
+        roundRect(g, vx, vy, vw, vh, 99);
+        g.fillStyle = '#72cfb8'; g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke();
+        g.font = '900 18px "Hiragino Maru Gothic ProN", sans-serif';
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('v2', vx + vw * 0.5, vy + vh * 0.5 + 1);
+        badgeX = vx + vw + 16;
+      } else {
+        g.font = '900 32px "Hiragino Maru Gothic ProN", "Yu Gothic UI", sans-serif';
+        g.fillStyle = isDark ? '#ffe399' : '#ff7c6e';
+        g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.fillText('よちよち無双 v2', 64, 78);
+      }
       if (hasApex || hasAJ) {
         const bText = hasApex ? 'FEVER × ALL JUST' : 'ALL JUST';
         g.font = '900 18px "Hiragino Maru Gothic ProN", sans-serif';
         const bw = g.measureText(bText).width + 26;
-        roundRect(g, 336, 60, bw, 36, 99);
+        roundRect(g, badgeX, 60, bw, 36, 99);
         g.fillStyle = hasApex ? '#ff6fa8' : '#f0a51f'; g.fill();
         g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke();
         g.fillStyle = '#fff'; g.textAlign = 'center';
-        g.fillText(bText, 336 + bw * 0.5, 79);
+        g.fillText(bText, badgeX + bw * 0.5, 79);
       }
 
       // Shogo pill

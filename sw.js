@@ -1,8 +1,11 @@
-const CACHE_NAME = 'yochiyochi-musou-v2-5';
+const CACHE_NAME = 'yochiyochi-musou-v2-6';
 const CORE_ASSETS = [
   './v2.html',
   './assets/title_logo.webp',
+  './assets/logo_stamp.webp',
   './manifest.webmanifest',
+  './favicon.ico',
+  './icons/favicon-32.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-512-maskable.png',
