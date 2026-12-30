@@ -318,6 +318,7 @@
     font-weight: 900;
     letter-spacing: 0.08em;
     box-shadow: 0 3px 10px rgba(240, 160, 20, 0.4);
+    white-space: nowrap;
   }
   .alljust-chip.show { display: inline-flex; animation: rankBounce 0.35s ease; }
 
@@ -1038,7 +1039,7 @@
     <div class="hud-center-combo" id="combo-badge">
       <div class="combo-num" id="combo-num">0</div>
       <div class="combo-sub">COMBO <span class="combo-mult" id="combo-mult">×1</span></div>
-      <div class="alljust-chip" id="alljust-chip">★ ALL JUST ★</div>
+      <div class="alljust-chip" id="alljust-chip">★ ALL JUST ペース</div>
     </div>
 
     <div class="tap-hints" id="tap-hints">
@@ -3159,6 +3160,8 @@
       this.allJustWaves = 0;
       this.apexCount = 0;
       this.waveAllJust = true;
+      this.waveStartedInFever = false;
+      this.pendingFeverBanner = false;
       this.waveHitCount = 0;
       this.waveTotalEnemies = 1;
       this.lastFinishWord = null;
@@ -3213,6 +3216,7 @@
       this.nextPairId = 1;
       this.lastPairKill = null;
       this.feverBannerTimer = 0;
+      this.pendingFeverBanner = false;
       this.feverConfettiTick = 0;
 
       // Camera & FX
@@ -3371,6 +3375,9 @@
         if (stepTime > now + LOOKAHEAD) break;
 
         // Discrete BPM switch EXACTLY on the next quarter-note kick (ZERO mid-beat slur!)
+        if (this.finisher && this.finisher.endFeverAfter && stepBeat >= this.finisher.endBeat && this.currentBpm !== RANKS[this.rankIndex].bpm) {
+          this.pendingBpm = RANKS[this.rankIndex].bpm;
+        }
         if (this.pendingBpm !== null && this.nextStep64 % 4 === 0 && (!this.finisher || stepBeat >= this.finisher.endBeat)) {
           this.beatAnchorBeat = stepBeat;
           this.beatAnchorTime = stepTime;
@@ -3384,7 +3391,8 @@
           // Skip BGM steps during the finisher break while keeping the underlying tempo clock unbroken!
           // Playback resumes sample-accurately on exact Beat 1 (stepBeat === finisher.endBeat).
           if (!inFinisherBreak) {
-            const rankForAudio = this.mode === 'title' ? 0 : (this.feverActive ? 5 : this.rankIndex);
+            const endingFeverNow = !!(this.finisher && this.finisher.endFeverAfter && stepBeat >= this.finisher.endBeat);
+            const rankForAudio = this.mode === 'title' ? 0 : (this.feverActive && !endingFeverNow ? 5 : this.rankIndex);
             this.audio.playStepAt(this.nextStep64 % 64, when, rankForAudio, this.currentBpm, this.mode === 'title');
           }
 
@@ -3441,7 +3449,8 @@
       this.justStreak = 0; this.offbeatJusts = 0; this.whiffHurtCount = 0;
       this.feverGauge = 0; this.feverActive = false; this.feverWavesLeft = 0;
       this.feverCount = 0; this.allJustWaves = 0; this.apexCount = 0;
-      this.waveAllJust = true; this.waveHitCount = 0; this.waveTotalEnemies = 1;
+      this.waveAllJust = true; this.waveStartedInFever = false; this.pendingFeverBanner = false;
+      this.waveHitCount = 0; this.waveTotalEnemies = 1;
       this.lastFinishWord = null;
       this.rankIndex = 0; this.rankStep = 0; this.bestRankIndex = 0;
       this.lives = MAX_LIVES; this.balanceWarns = 0; this.balanceDecayBeats = 0;
@@ -3455,7 +3464,8 @@
       this.wavePopTimer = 0;
       this.lastHitTimeL = 0; this.lastHitTimeR = 0;
       this.lastPairKill = null;
-      this.feverBannerTimer = 0; this.feverConfettiTick = 0;
+      this.feverBannerTimer = 0;
+      this.pendingFeverBanner = false; this.feverConfettiTick = 0;
       this.audio.setDuck(1.0);
 
       this.hitstop = 0; this.shakeMag = 0;
@@ -3530,7 +3540,9 @@
           this.rankNameEl.textContent = 'ちょーむそう';
           this.rankNameEl.style.color = '#d9480f';
           const remInWave = this.waveTotalEnemies > 0 ? clamp(this.enemies.length / this.waveTotalEnemies, 0, 1) : 1;
-          const pct = clamp(((Math.max(0, this.feverWavesLeft - 1) + remInWave) / 2) * 100, 0, 100);
+          const pct = this.waveStartedInFever
+            ? clamp(((Math.max(0, this.feverWavesLeft - 1) + remInWave) / 2) * 100, 0, 100)
+            : 100;
           this.rankBarEl.style.width = `${pct}%`;
         } else {
           this.rankNameEl.textContent = r.name;
@@ -3592,6 +3604,7 @@
                   : r === 3 ? 6
                   : 7;
       this.waveAllJust = true;
+      this.waveStartedInFever = this.feverActive;
       this.waveHitCount = 0;
       this.waveTotalEnemies = count;
 
@@ -3779,16 +3792,15 @@
 
     _handleInput(dir) {
       if (this.player.state === 'hurt') return;
-      // Ignore taps harmlessly during count-in beats right after 瞬獄殺!
-      if (this.songBeat < this.countInEndBeat - 0.45) return;
-      this.tapFlashes.push({ side: dir, age: 0, life: 0.22 });
+      const nowMs = performance.now();
+      const lastSide = dir < 0 ? this.lastHitTimeL : this.lastHitTimeR;
+      const beatSec = 60 / this.currentBpm;
+      const goodBeats = Math.max(0.44, 0.175 / beatSec);
+      const justBeats = Math.max(0.22, 0.09 / beatSec);
 
       // Find closest approaching enemy on tapped side (stable centered coordinates!)
       let target = null;
       let bestAbs = Infinity;
-      const beatSec = 60 / this.currentBpm;
-      const goodBeats = Math.max(0.44, 0.175 / beatSec);
-      const justBeats = Math.max(0.22, 0.09 / beatSec);
 
       for (const e of this.enemies) {
         if (e.state !== 'approach' || e.side !== dir) continue;
@@ -3800,6 +3812,13 @@
           target = e;
         }
       }
+
+      // During count-in beats, ignore stray taps harmlessly unless Toy 1 is already inside its GOOD window!
+      if (!target && this.countInEndBeat > 0 && this.songBeat < this.countInEndBeat) return;
+      // Ignore tiny accidental double-contact thumb bounce (<45ms) right after a hit on the same side!
+      if (!target && nowMs - lastSide < 45) return;
+
+      this.tapFlashes.push({ side: dir, age: 0, life: 0.22 });
 
       if (!target) {
         // ---- WHIFF / MASH PENALTY with clear reason! (はやい！ / おそい！ / ぎゃく！ / おっとっと！) ----
@@ -3851,8 +3870,6 @@
       }
 
       // ---- HIT! Reset balance warning (PER-SIDE debounce so dual-thumb / ←+→ simultaneous hits BOTH land!) ----
-      const nowMs = performance.now();
-      const lastSide = dir < 0 ? this.lastHitTimeL : this.lastHitTimeR;
       if (nowMs - lastSide < 55) return;
       if (dir < 0) this.lastHitTimeL = nowMs;
       else this.lastHitTimeR = nowMs;
@@ -3942,6 +3959,7 @@
       if (isOffbeatJust) this.offbeatJusts++;
 
       // Charge FEVER gauge while in むそう (GOOD +10, JUST +22, ウラJUST +36; half on 1st cushion tap)
+      const isClearingWaveNow = target.hp <= 1 && this.enemies.length === 1;
       if (this.rankIndex >= RANKS.length - 1 && !this.feverActive && rankAnim !== 'rank-up') {
         const gain = (isOffbeatJust ? 36 : isJust ? 22 : 10) * (target.hp > 1 ? 0.5 : 1);
         this.feverGauge = Math.min(100, this.feverGauge + gain);
@@ -3949,9 +3967,14 @@
           this.feverActive = true;
           this.feverWavesLeft = 2;
           this.feverCount++;
-          this.feverBannerTimer = 1.25;
+          if (isClearingWaveNow) {
+            // Defer banner until the current wave's finisher returns to Beat 1 of real 176 BPM FEVER!
+            this.pendingFeverBanner = true;
+          } else {
+            this.feverBannerTimer = 1.25;
+            this._spawnPopup(0, GROUND_Y - 224, 'FEVER!!', '#ff4d94', 46);
+          }
           this.audio.playRankUp(5);
-          this._spawnPopup(0, GROUND_Y - 224, 'FEVER!!', '#ff4d94', 46);
           this._spawnConfettiBurst(0, GROUND_Y - 140, 48, 1.5);
           this.shakeMag = Math.max(this.shakeMag, 14);
           this.flashWhite = 0.35;
@@ -4002,11 +4025,13 @@
       } else {
         // Check if this completes a simultaneous two-side DOUBLE!!
         let isDouble = false;
+        let pairBothJust = false;
         if (target.pairId && this.lastPairKill && this.lastPairKill.pairId === target.pairId && (nowMs - this.lastPairKill.time) <= 230) {
           isDouble = true;
+          pairBothJust = !!(this.lastPairKill.isJust && isJust);
           this.lastPairKill = null;
         } else if (target.pairId) {
-          this.lastPairKill = { pairId: target.pairId, time: nowMs, dir };
+          this.lastPairKill = { pairId: target.pairId, time: nowMs, dir, isJust };
         }
 
         // Launch upward in a crisp arc to its clean spaced slot, wrapping mid-air!
@@ -4035,7 +4060,7 @@
           this.shakeMag = Math.max(this.shakeMag, 16);
           this._spawnStars(0, GROUND_Y - 120, 14, 1.3);
           this._spawnConfettiBurst(0, GROUND_Y - 140, 22, 1.2);
-          this._spawnPopup(0, GROUND_Y - 196, `DOUBLE! +${pts}`, '#ff4d94', 34);
+          this._spawnPopup(0, GROUND_Y - 196, pairBothJust ? `DOUBLE JUST! +${pts}` : `DOUBLE! (GOOD) +${pts}`, pairBothJust ? '#ff4d94' : '#3ea88e', pairBothJust ? 34 : 28);
           this.audio.playRankUp(Math.min(5, this.rankIndex + 1));
         } else {
           const popText = isOffbeatJust ? `ウラ JUST! +${pts}` : isJust ? `JUST! +${pts}` : `GOOD +${pts}`;
@@ -4047,9 +4072,9 @@
         if (this.enemies.length === 0) {
           if (this.rankIndex >= 4) {
             // ONLY in むそう: TRIGGER EPIC 瞬獄殺 FINISHER! (tier: normal | fever | true | apex!)
+            // FEVER tier & wave consumption ONLY count when the wave actually STARTED in FEVER!
             const didAllJust = this.waveAllJust && this.waveHitCount > 0;
-            const wasFever = this.feverActive;
-            this._startFinisher(true, didAllJust, wasFever);
+            this._startFinisher(true, didAllJust, this.waveStartedInFever);
           } else {
             // Ranks 0-3: ZERO tempo break! Pop hovering wrapped toys & phrase next wave on beat 1 or 3!
             this.wavePopTimer = 0.34;
@@ -4249,6 +4274,10 @@
           this.feverActive = false;
           this.feverGauge = 0;
           this.feverWavesLeft = 0;
+          this._queueRankBpm();
+        } else if (this.pendingFeverBanner && this.feverActive) {
+          this.pendingFeverBanner = false;
+          this.feverBannerTimer = 1.25;
         }
         this.player.state = 'waddle';
         this.player.facing = 1;
@@ -4492,6 +4521,7 @@
       this.waveAllJust = false;
       this.lastPairKill = null;
       this.feverBannerTimer = 0;
+      this.pendingFeverBanner = false;
       if (wasFever) {
         // FEVER "サビ保護": lose 1 life & end fever, but HOLD むそう rank (166 BPM) so momentum never crashes!
         this.feverActive = false; this.feverGauge = 0; this.feverWavesLeft = 0;
@@ -4873,7 +4903,7 @@
       // Update approaching enemies locked tightly to songBeat!
       if (this.mode === 'playing' && p.state !== 'hurt') {
         const beatSec = 60 / this.currentBpm;
-        const missBeats = Math.max(0.38, 0.155 / beatSec);
+        const missBeats = Math.max(0.44, 0.175 / beatSec);
 
         for (let i = this.enemies.length - 1; i >= 0; i--) {
           const e = this.enemies[i];
