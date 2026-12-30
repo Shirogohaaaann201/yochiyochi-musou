@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yochiyochi-musou-v2-8';
+const CACHE_NAME = 'yochiyochi-musou-v2-9';
 const CORE_ASSETS = [
   './v2.html',
   './assets/title_logo.webp',
