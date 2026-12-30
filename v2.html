@@ -624,6 +624,10 @@
       order: -1;
       margin: 0;
     }
+    .title-cta-row .meta-pill {
+      grid-column: 1 / -1;
+      order: 2;
+    }
   }
   /* Hide rotate hint during active gameplay so playfield stays distraction-free! */
   body.mode-playing #rotate-hint,
@@ -953,8 +957,160 @@
     text-align: center;
   }
 
+  /* How-to-play 4-page visual tutorial modal */
+  #title-help-btn { position: relative; }
+  #title-help-btn.has-tip::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ff5b6e;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(255, 91, 110, 0.55);
+  }
+  #help-overlay {
+    background: rgba(93, 69, 62, 0.38);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    z-index: 46;
+  }
+  .help-card {
+    background: var(--card);
+    border: 3.5px solid var(--ink);
+    border-radius: 26px;
+    padding: 14px 18px 14px;
+    width: min(94vw, 620px);
+    max-height: calc(100dvh - 18px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    box-shadow: 0 8px 0 rgba(93, 69, 62, 0.16), 0 18px 34px rgba(93, 69, 62, 0.22);
+    animation: cardPop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .help-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .help-head-left { display: flex; align-items: center; gap: 8px; }
+  .help-page-num {
+    font-size: 11.5px;
+    font-weight: 900;
+    color: var(--ink-soft);
+    background: rgba(93, 69, 62, 0.08);
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-variant-numeric: tabular-nums;
+  }
+  .help-stage {
+    width: 100%;
+    background: #fffdf7;
+    border: 2.5px solid rgba(93, 69, 62, 0.14);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+  }
+  #help-canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 680 / 236;
+  }
+  .help-copy {
+    text-align: center;
+    padding: 0 4px;
+    min-height: 62px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .help-subtitle {
+    margin: 0;
+    font-size: clamp(14.5px, 2.5vw, 17px);
+    font-weight: 900;
+    color: var(--coral-deep);
+    letter-spacing: 0.03em;
+  }
+  .help-lines {
+    margin: 0;
+    font-size: clamp(11.5px, 1.9vw, 13px);
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.48;
+  }
+  .help-lines .hl-purple { color: #7b4dd6; font-weight: 900; }
+  .help-lines .hl-warm { color: #d96b1f; font-weight: 900; }
+  .help-lines .hl-pink { color: #d63f7b; font-weight: 900; }
+  .help-lines .hl-gold { color: #b87b00; font-weight: 900; }
+  .help-note {
+    display: block;
+    margin-top: 2px;
+    font-size: clamp(10px, 1.6vw, 11px);
+    font-weight: 800;
+    color: var(--ink-soft);
+  }
+  .help-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .help-dots {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .help-dot {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(93, 69, 62, 0.28);
+    background: #fff;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.14s ease, background 0.14s ease, width 0.14s ease;
+  }
+  .help-dot.active {
+    width: 24px;
+    border-radius: 999px;
+    background: var(--coral);
+    border-color: var(--ink);
+  }
+  .help-nav-btn { min-width: 88px; }
+  .help-nav-btn.go {
+    background: linear-gradient(180deg, #ffe784 0%, #ffc854 100%);
+    border-color: var(--ink);
+  }
+  .help-nav-btn:disabled { opacity: 0.36; cursor: default; }
+
   /* Short landscape modal compact rules (placed AFTER base rules so cascade always wins!) */
   @media (max-height: 500px) {
+    .help-card {
+      width: min(94vw, 540px);
+      padding: 9px 14px 10px;
+      gap: 6px;
+      border-radius: 22px;
+    }
+    .help-stage { max-height: 178px; background: #fff9ef; }
+    #help-canvas { width: 100%; height: auto; max-height: 176px; }
+    .help-copy { min-height: 44px; gap: 2px; }
+    .help-subtitle { font-size: 13.5px; }
+    .help-lines { font-size: 11px; line-height: 1.36; }
+    .help-note { font-size: 9.5px; margin-top: 1px; }
+    .help-nav-btn { font-size: 11px; padding: 3px 12px; min-width: 78px; }
     .result-card {
       width: min(94vw, 580px);
       max-height: calc(100dvh - 18px);
@@ -1060,6 +1216,7 @@
       <div class="title-cta-row">
         <span class="meta-pill">ベスト <strong id="title-best">0</strong></span>
         <button id="start-btn" class="btn-primary" type="button">はじめる</button>
+        <button id="title-help-btn" class="btn-sub" type="button">あそびかた</button>
         <button id="title-zukan-btn" class="btn-sub" type="button">ずかん <span id="title-zukan-cnt">0/22</span></button>
       </div>
       <div class="title-controls">
@@ -1119,6 +1276,35 @@
           <a id="share-x-btn" class="btn-x share-btn" target="_blank" rel="noopener noreferrer">𝕏 でポスト</a>
         </div>
         <p class="zukan-note share-note">画像を保存してからXに添付すると一番ウケます！</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="help-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+    <div class="help-card">
+      <div class="help-head">
+        <div class="help-head-left">
+          <h3 class="zukan-title" id="help-modal-title">あそびかた</h3>
+          <span class="help-page-num" id="help-page-num">1 / 4</span>
+        </div>
+        <button id="help-close-btn" class="btn-sub" type="button">とじる</button>
+      </div>
+      <div class="help-stage" id="help-stage">
+        <canvas id="help-canvas" width="680" height="236"></canvas>
+      </div>
+      <div class="help-copy">
+        <h4 class="help-subtitle" id="help-subtitle"></h4>
+        <p class="help-lines" id="help-lines"></p>
+      </div>
+      <div class="help-foot">
+        <button id="help-prev-btn" class="btn-sub help-nav-btn" type="button">← まえへ</button>
+        <div class="help-dots" id="help-dots" aria-label="ページ切替">
+          <button class="help-dot active" type="button" data-page="0" aria-label="1ページ目"></button>
+          <button class="help-dot" type="button" data-page="1" aria-label="2ページ目"></button>
+          <button class="help-dot" type="button" data-page="2" aria-label="3ページ目"></button>
+          <button class="help-dot" type="button" data-page="3" aria-label="4ページ目"></button>
+        </div>
+        <button id="help-next-btn" class="btn-sub help-nav-btn" type="button">つぎへ →</button>
       </div>
     </div>
   </div>
@@ -1224,7 +1410,7 @@
   const HANKO_LABELS = ['済', 'えらい', '1さい', 'ぱちぱち', 'おむつ', 'はなまる'];
 
   function loadSave() {
-    const def = { bestScore: 0, bestCombo: 0, musouCount: 0, words: [] };
+    const def = { bestScore: 0, bestCombo: 0, musouCount: 0, words: [], seenHelp: false };
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return def;
@@ -1234,6 +1420,7 @@
         bestCombo: Number(p.bestCombo) || 0,
         musouCount: Number(p.musouCount) || 0,
         words: Array.isArray(p.words) ? p.words.filter((w) => typeof w === 'string') : [],
+        seenHelp: !!p.seenHelp,
       };
     } catch { return def; }
   }
@@ -2931,7 +3118,7 @@
     [[-38,-86],[38,-86],[-38,-14],[38,-14]].forEach(([cx,cy]) => {
       ctx.fillStyle = e.isOffbeat ? '#9c7ae8' : '#ff9aa2'; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     });
-    roundRect(ctx, -40, -90, 80, 80, 28); ctx.fillStyle = wounded ? '#ffe7aa' : e.color; ctx.fill(); ctx.stroke();
+    roundRect(ctx, -40, -90, 80, 80, 28); ctx.fillStyle = wounded ? (e.isOffbeat ? '#dfd0ff' : '#ffe7aa') : e.color; ctx.fill(); ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     [[-20,-68],[20,-68],[-22,-28],[22,-28],[0,-76]].forEach(([dx,dy]) => {
       ctx.beginPath(); ctx.arc(dx, dy, 5.5, 0, Math.PI * 2); ctx.fill();
@@ -3093,6 +3280,26 @@
     ctx.restore();
   }
 
+  // Concise 4-page visual tutorial data (paired with live animated mini-Canvas diagrams!)
+  const HELP_PAGES = [
+    {
+      subtitle: 'リングに重なったら、その側をタップ！',
+      html: '敵が<span class="hl-warm">リングに重なった瞬間</span>に、敵がいる側をタップ（PCは <strong>← / →</strong>）<br>空振り2回 や ぶつかり で尻もち（ライフ −1）',
+    },
+    {
+      subtitle: '色で見分ける「表拍」と「裏拍」',
+      html: '<span class="hl-warm">あたたかい色・水色・ミント</span> ＝ <strong>表拍</strong>（1・2・3・4 の「タン！」）<br><span class="hl-purple">むらさき色</span> ＝ <strong>裏拍</strong>（拍と拍のあいだの「ウン・タッ！」）<span class="help-note">※クッション・だるまの連続タップも、この色の拍から始まります</span>',
+    },
+    {
+      subtitle: 'ちょっと変わったおもちゃ攻略',
+      html: '<span class="hl-warm">クッション（2回）</span>・<span class="hl-pink">だるま（3回）</span>は 8分音符でリズミカルに連打！<br>うさぎ忍者は<strong>途中で反対側へジャンプ</strong>／光るアーチは<strong>両手同時タップ</strong>（DOUBLE!）',
+    },
+    {
+      subtitle: 'むそう・FEVER・ALL JUST',
+      html: '<strong>むそう</strong>でウェーブを終えるとフィニッシュ＆<strong>きめ文字ずかん</strong>解放（全22種）<br>ゲージ満タンで <span class="hl-pink">FEVER（176 BPM・倍率×8）</span>！ 空振り1回はセーフ<span class="help-note">1ウェーブ全打 JUST で特別演出（<span class="hl-gold">ALL JUST</span> / <span class="hl-pink">FEVER × ALL JUST</span>）！</span>',
+    },
+  ];
+
   // =========================================================
   // Main Game Controller (v2: Beat × Dash × Wrap × Shun Goku Satsu!)
   // =========================================================
@@ -3126,6 +3333,20 @@
       this.zukanOverlay = document.getElementById('zukan-overlay');
       this.zukanGrid = document.getElementById('zukan-grid');
       this.zukanCountEl = document.getElementById('zukan-count');
+      this.helpOverlay = document.getElementById('help-overlay');
+      this.helpBtn = document.getElementById('title-help-btn');
+      this.helpStage = document.getElementById('help-stage');
+      this.helpCanvas = document.getElementById('help-canvas');
+      this.helpCtx = this.helpCanvas.getContext('2d');
+      this.helpPageNumEl = document.getElementById('help-page-num');
+      this.helpSubtitleEl = document.getElementById('help-subtitle');
+      this.helpLinesEl = document.getElementById('help-lines');
+      this.helpPrevBtn = document.getElementById('help-prev-btn');
+      this.helpNextBtn = document.getElementById('help-next-btn');
+      this.helpDotEls = Array.from(document.querySelectorAll('#help-dots .help-dot'));
+      this.helpPage = 0;
+      this.helpOpen = false;
+      this.helpSwipeX = null;
       this.titleBestEl = document.getElementById('title-best');
       this.titleZukanCntEl = document.getElementById('title-zukan-cnt');
       this.resZukanCntEl = document.getElementById('res-zukan-cnt');
@@ -3262,14 +3483,14 @@
       this.canvas.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
       this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
       document.addEventListener('touchmove', (e) => {
-        const inScrollable = e.target && e.target.closest && e.target.closest('.zukan-grid, .share-card-box, .result-card');
+        const inScrollable = e.target && e.target.closest && e.target.closest('.zukan-grid, .share-card-box, .result-card, .help-card');
         if (this.mode === 'playing' || !inScrollable) {
           e.preventDefault();
         }
       }, { passive: false });
       document.addEventListener('touchend', (e) => {
         const now = performance.now();
-        const inControl = e.target.closest && e.target.closest('button, a, .zukan-grid, .share-card-box, .result-card');
+        const inControl = e.target.closest && e.target.closest('button, a, .zukan-grid, .share-card-box, .result-card, .help-card');
         if (!inControl && e.target !== this.canvas && now - this._lastTouchEndMs < 400) {
           e.preventDefault();
         }
@@ -3288,6 +3509,40 @@
         this.soundIconOn.style.display = m ? 'none' : '';
         this.soundIconOff.style.display = m ? '' : 'none';
       });
+      document.getElementById('title-help-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._openHelp();
+      });
+      document.getElementById('help-close-btn').addEventListener('click', (e) => {
+        e.stopPropagation(); this._closeHelp();
+      });
+      this.helpOverlay.addEventListener('click', (e) => {
+        if (e.target === this.helpOverlay) this._closeHelp();
+      });
+      this.helpPrevBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); this._setHelpPage(this.helpPage - 1);
+      });
+      this.helpNextBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (this.helpPage >= HELP_PAGES.length - 1) this._closeHelp();
+        else this._setHelpPage(this.helpPage + 1);
+      });
+      this.helpDotEls.forEach((dot) => {
+        dot.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._setHelpPage(Number(dot.dataset.page) || 0);
+        });
+      });
+      this.helpStage.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches.length === 1) this.helpSwipeX = e.touches[0].clientX;
+      }, { passive: true });
+      this.helpStage.addEventListener('touchend', (e) => {
+        if (this.helpSwipeX === null || !e.changedTouches || !e.changedTouches[0]) return;
+        const dx = e.changedTouches[0].clientX - this.helpSwipeX;
+        this.helpSwipeX = null;
+        if (Math.abs(dx) >= 42) {
+          this._setHelpPage(this.helpPage + (dx < 0 ? 1 : -1));
+        }
+      }, { passive: true });
       document.getElementById('title-zukan-btn').addEventListener('click', (e) => {
         e.stopPropagation(); this._openZukan();
       });
@@ -3487,6 +3742,7 @@
       this.gameoverEl.classList.remove('visible');
       this.zukanOverlay.classList.remove('visible');
       this.shareOverlay.classList.remove('visible');
+      this._closeHelp();
       this.hudEl.classList.add('visible');
       this.tapHintsEl.classList.remove('hidden');
       this.balancePill.textContent = 'おっとっと！ つぎ空振りで尻もち';
@@ -3504,6 +3760,335 @@
       this.titleBestEl.textContent = String(this.save.bestScore);
       this.titleZukanCntEl.textContent = `${unlocked}/${total}`;
       this.resZukanCntEl.textContent = `${unlocked}/${total}`;
+      if (this.helpBtn) this.helpBtn.classList.toggle('has-tip', !this.save.seenHelp);
+    }
+
+    _openHelp() {
+      this.helpOpen = true;
+      if (!this.save.seenHelp) {
+        this.save.seenHelp = true;
+        persistSave(this.save);
+        this._refreshMetaUI();
+      }
+      this._setHelpPage(0);
+      this.helpOverlay.classList.add('visible');
+      this._renderHelp();
+    }
+
+    _closeHelp() {
+      this.helpOpen = false;
+      if (this.helpOverlay) this.helpOverlay.classList.remove('visible');
+    }
+
+    _setHelpPage(idx) {
+      this.helpPage = clamp(idx, 0, HELP_PAGES.length - 1);
+      const pg = HELP_PAGES[this.helpPage];
+      this.helpPageNumEl.textContent = `${this.helpPage + 1} / ${HELP_PAGES.length}`;
+      this.helpSubtitleEl.textContent = pg.subtitle;
+      this.helpLinesEl.innerHTML = pg.html;
+      this.helpPrevBtn.disabled = this.helpPage === 0;
+      const isLast = this.helpPage === HELP_PAGES.length - 1;
+      this.helpNextBtn.textContent = isLast ? 'とじる' : 'つぎへ →';
+      this.helpNextBtn.classList.toggle('go', isLast);
+      this.helpDotEls.forEach((d, i) => d.classList.toggle('active', i === this.helpPage));
+      this._renderHelp();
+    }
+
+    _renderHelp() {
+      if (!this.helpOpen || !this.helpCtx) return;
+      const LW = 680, LH = 236;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const tw = Math.round(LW * dpr), th = Math.round(LH * dpr);
+      if (this.helpCanvas.width !== tw || this.helpCanvas.height !== th) {
+        this.helpCanvas.width = tw;
+        this.helpCanvas.height = th;
+      }
+      const ctx = this.helpCtx;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Soft pastel nursery backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, LH);
+      bg.addColorStop(0, '#fffbf2');
+      bg.addColorStop(1, '#fae8d6');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, LW, LH);
+      ctx.fillStyle = 'rgba(255, 224, 200, 0.28)';
+      for (let x = 0; x < LW; x += 64) ctx.fillRect(x, 0, 22, LH);
+
+      const t = this.time;
+      const bpm = 104;
+      const beat = t * (bpm / 60);
+      const bf = beat - Math.floor(beat);
+      const bPulse = Math.pow(Math.max(0, 1 - bf * 2.1), 2);
+      const offBf = (beat + 0.5) - Math.floor(beat + 0.5);
+      const offPulse = Math.pow(Math.max(0, 1 - offBf * 2.1), 2);
+
+      const drawToyAt = (type, color, x, groundY, scale, facing, hp = 1, isOffbeat = false, phase = 0, hopY = 0) => {
+        ctx.save();
+        ctx.translate(x, groundY + hopY);
+        ctx.scale(facing * scale, scale);
+        const dummy = { type, color, hp, isOffbeat, animPhase: phase, scaleX: 1, scaleY: 1, wobble: 0 };
+        if (type === 'block') drawBlockSoldier(ctx, dummy, false);
+        else if (type === 'plushie' || type === 'ninja') drawPlushie(ctx, dummy, false, type === 'ninja');
+        else if (type === 'daruma') drawDaruma(ctx, dummy, false);
+        else drawCushion(ctx, dummy, false);
+        ctx.restore();
+      };
+
+      const drawPill = (text, cx, cy, fill, stroke, textCol = '#fff', size = 13, padX = 12) => {
+        ctx.save();
+        ctx.font = `900 ${size}px "Hiragino Maru Gothic ProN", sans-serif`;
+        const w = ctx.measureText(text).width + padX * 2;
+        const h = size + 12;
+        roundRect(ctx, cx - w * 0.5, cy - h * 0.5, w, h, 99);
+        ctx.fillStyle = fill; ctx.fill();
+        ctx.strokeStyle = stroke; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = textCol; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(text, cx, cy + 1);
+        ctx.restore();
+      };
+
+      if (this.helpPage === 0) {
+        // ---- Page 1: Basic Ring Tap ----
+        const floorY = 188;
+        ctx.fillStyle = '#f2dfd0'; ctx.fillRect(0, floorY, LW, LH - floorY);
+        ctx.fillStyle = '#f4c0c8'; ctx.fillRect(0, floorY, LW, 4);
+
+        const cycle = (beat % 2);
+        const distFromRing = cycle < 1.15 ? (1.15 - cycle) * 145 : (cycle - 1.15) * -18;
+        const inJust = Math.abs(cycle - 1.0) < 0.22;
+        const inGood = Math.abs(cycle - 1.0) < 0.42;
+        [-1, 1].forEach((dir) => {
+          const rx = LW * 0.5 + dir * 136;
+          const active = dir === 1 && inGood;
+          ctx.save();
+          ctx.fillStyle = active ? (inJust ? 'rgba(255,232,120,0.45)' : 'rgba(130,234,210,0.34)') : 'rgba(255,198,168,0.18)';
+          ctx.strokeStyle = active ? (inJust ? '#ffbe2e' : '#39b396') : 'rgba(155,102,84,0.45)';
+          ctx.lineWidth = active ? 4 : 2.5;
+          if (!active) ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.ellipse(rx, floorY + 2, 36 + (active ? bPulse * 4 : 0), 11, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.setLineDash([]);
+          if (dir === 1 && inJust) {
+            ctx.fillStyle = '#ffe55c';
+            drawFourPointGlint(ctx, rx, floorY - 18, 12 + bPulse * 4, 0);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        if (inJust) {
+          ctx.fillStyle = 'rgba(255, 216, 77, 0.22)';
+          ctx.fillRect(LW * 0.5, 0, LW * 0.5, LH);
+        }
+
+        // Baby centered
+        ctx.save();
+        ctx.translate(LW * 0.5, floorY - GROUND_Y * 0.82);
+        ctx.scale(0.82, 0.82);
+        drawToddler(ctx, {
+          x: 0, yOffset: -Math.abs(Math.sin(t * 7)) * 4, facing: 1,
+          state: inJust && cycle >= 1.0 ? 'slash' : 'waddle',
+          walkPhase: t * 7, scaleX: 1, scaleY: 1, tilt: inJust && cycle >= 1.0 ? 0.1 : Math.sin(t * 7) * 0.06,
+          capeAmount: 0.2, goldenDiaper: false,
+        }, t, false, 1, false);
+        ctx.restore();
+
+        const bx = LW * 0.5 + 136 + distFromRing;
+        drawToyAt('block', '#95d5f8', bx, floorY, 0.82, -1, 1, false, beat * Math.PI, -Math.abs(Math.sin(beat * Math.PI)) * 10);
+        drawToyAt('plushie', '#ffb5c8', 88, floorY, 0.72, 1, 1, false, beat * Math.PI + 1, -Math.abs(Math.sin(beat * Math.PI)) * 6);
+
+        drawPill('左半分タップ (←)', 124, 34, 'rgba(255,255,255,0.92)', 'rgba(93,69,62,0.28)', '#5d453e', 12, 12);
+        drawPill(inJust ? 'ここ！ 右タップ (→)' : '右半分タップ (→)', LW - 134, 34, inJust ? '#ffbe2e' : 'rgba(255,255,255,0.92)', inJust ? '#5d453e' : 'rgba(93,69,62,0.28)', '#5d453e', 12, 12);
+        if (inJust) drawPill('JUST!', LW * 0.5 + 136, 72, '#ff8c2e', '#fff', '#fff', 14, 14);
+      } else if (this.helpPage === 1) {
+        // ---- Page 2: Color-to-Beat Rule (表拍 vs 裏拍!) ----
+        const barY = 26;
+        roundRect(ctx, 26, 8, LW - 52, 36, 99);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(93,69,62,0.16)'; ctx.lineWidth = 2; ctx.stroke();
+        const activeSub = Math.floor(beat * 2) % 8;
+        for (let i = 0; i < 8; i++) {
+          const sx = 94 + i * 70;
+          const isOn = i % 2 === 0;
+          const isNow = i === activeSub;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(sx, barY, isOn ? (isNow ? 11 : 8) : (isNow ? 9 : 5.5), 0, Math.PI * 2);
+          ctx.fillStyle = isOn
+            ? (isNow ? '#ff7b52' : '#f2c7b4')
+            : (isNow ? '#8b5cf6' : '#d8ccfa');
+          ctx.fill();
+          ctx.strokeStyle = isNow ? '#5d453e' : 'transparent'; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.font = '900 11px "Hiragino Maru Gothic ProN", sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillStyle = isNow ? '#fff' : (isOn ? '#855849' : '#6c49b8');
+          ctx.fillText(isOn ? String(i / 2 + 1) : '裏', sx, barY + 0.5);
+          ctx.restore();
+        }
+
+        // Left Card: 表拍 (On-beat: Warm/Sky/Mint!)
+        roundRect(ctx, 24, 52, 304, 172, 20);
+        ctx.fillStyle = '#fff5e6'; ctx.fill();
+        ctx.strokeStyle = '#ff9c6e'; ctx.lineWidth = 3; ctx.stroke();
+        drawPill('表拍（タン！）', 176, 75, '#ff8559', '#fff', '#fff', 13, 14);
+        const onHop = -Math.abs(Math.sin(beat * Math.PI)) * 16 * (0.4 + bPulse * 0.6);
+        ctx.fillStyle = `rgba(255, 198, 92, ${0.14 + bPulse * 0.42})`;
+        ctx.beginPath(); ctx.ellipse(176, 202, 118, 11, 0, 0, Math.PI * 2); ctx.fill();
+        drawToyAt('block', '#95d5f8', 92, 200, 0.62, 1, 1, false, beat * Math.PI, onHop);
+        drawToyAt('plushie', '#ffb5c8', 176, 200, 0.62, 1, 1, false, beat * Math.PI, onHop);
+        drawToyAt('cushion', '#fff0a6', 260, 200, 0.60, -1, 2, false, beat * Math.PI, onHop);
+
+        // Right Card: 裏拍 (Off-beat: Lavender/Purple!)
+        roundRect(ctx, 352, 52, 304, 172, 20);
+        ctx.fillStyle = '#f2ecff'; ctx.fill();
+        ctx.strokeStyle = '#9f7aea'; ctx.lineWidth = 3; ctx.stroke();
+        drawPill('むらさき＝裏拍（ウン・タッ！）', 504, 75, '#8b5cf6', '#fff', '#fff', 12.5, 14);
+        const offHop = -Math.abs(Math.sin((beat + 0.5) * Math.PI)) * 16 * (0.4 + offPulse * 0.6);
+        ctx.fillStyle = `rgba(159, 122, 234, ${0.14 + offPulse * 0.46})`;
+        ctx.beginPath(); ctx.ellipse(504, 202, 118, 11, 0, 0, Math.PI * 2); ctx.fill();
+        drawToyAt('block', '#bfa4ff', 420, 200, 0.62, -1, 1, true, (beat + 0.5) * Math.PI, offHop);
+        drawToyAt('plushie', '#c9a8ff', 504, 200, 0.62, -1, 1, true, (beat + 0.5) * Math.PI, offHop);
+        drawToyAt('cushion', '#d3bcff', 588, 200, 0.60, -1, 2, true, (beat + 0.5) * Math.PI, offHop);
+
+        if (bPulse > 0.55) drawPill('ドン!', 176, 102, '#ffbe2e', '#5d453e', '#5d453e', 11, 10);
+        if (offPulse > 0.55) drawPill('タッ!', 504, 102, '#c4a2ff', '#5d453e', '#5d453e', 11, 10);
+      } else if (this.helpPage === 2) {
+        // ---- Page 3: 4 Special Toy Gimmicks ----
+        const cards = [
+          { title: 'クッション', badge: '2回 トントン!', col: '#ff9c33', bg: '#fff6e8', x: 20 },
+          { title: 'だるま', badge: '3回 トントントン!', col: '#ff6470', bg: '#ffeff1', x: 184 },
+          { title: 'うさぎ忍者', badge: '反対側へジャンプ!', col: '#e85280', bg: '#fcebf3', x: 348 },
+          { title: '同時ペア', badge: '両手同時タップ!', col: '#7b5ce6', bg: '#f1ecff', x: 512 },
+        ];
+        const cw = 148, ch = 204, cy = 16;
+        cards.forEach((c) => {
+          roundRect(ctx, c.x, cy, cw, ch, 18);
+          ctx.fillStyle = c.bg; ctx.fill();
+          ctx.strokeStyle = c.col; ctx.lineWidth = 2.8; ctx.stroke();
+          ctx.font = '900 13px "Hiragino Maru Gothic ProN", sans-serif';
+          ctx.fillStyle = '#5d453e'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(c.title, c.x + cw * 0.5, cy + 22);
+          drawPill(c.badge, c.x + cw * 0.5, cy + ch - 24, c.col, '#fff', '#fff', 11, 10);
+        });
+
+        const cHop = ((beat % 2) < 0.85) ? -Math.abs(Math.sin(beat * Math.PI * 2)) * 14 : 0;
+        drawToyAt('cushion', '#fff0a6', 94, 162, 0.76, -1, 2, false, beat * Math.PI, cHop);
+        [84, 104].forEach((px, i) => {
+          ctx.save(); ctx.translate(px, 57);
+          ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(6, 0); ctx.lineTo(0, 6); ctx.lineTo(-6, 0); ctx.closePath();
+          ctx.fillStyle = i < (Math.floor(beat * 2) % 2 === 0 ? 2 : 1) ? '#ffbe4f' : '#fff';
+          ctx.fill(); ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+        });
+
+        const dHop = ((beat % 2.5) < 1.35) ? -Math.abs(Math.sin(beat * Math.PI * 2)) * 12 : 0;
+        drawToyAt('daruma', '#ff9ea8', 258, 164, 0.72, -1, 3, false, beat * Math.PI, dHop);
+        [238, 258, 278].forEach((px, i) => {
+          ctx.save(); ctx.translate(px, 57);
+          ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(6, 0); ctx.lineTo(0, 6); ctx.lineTo(-6, 0); ctx.closePath();
+          ctx.fillStyle = i < (3 - (Math.floor(beat * 2) % 3)) ? '#ff7c70' : '#fff';
+          ctx.fill(); ctx.strokeStyle = OUTLINE; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+        });
+
+        ctx.save();
+        ctx.setLineDash([5, 4]); ctx.strokeStyle = '#e85280'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(392, 134); ctx.quadraticCurveTo(422, 62, 456, 134); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#e85280'; ctx.beginPath(); ctx.arc(456, 134, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        const np = (Math.sin(t * 2.6) + 1) * 0.5;
+        drawToyAt('ninja', '#85c7ba', lerp(392, 456, np), 160, 0.64, np < 0.5 ? 1 : -1, 1, false, beat * Math.PI, -Math.sin(np * Math.PI) * 34);
+
+        ctx.save();
+        const ag = ctx.createLinearGradient(548, 86, 624, 86);
+        ag.addColorStop(0, '#ff80b5'); ag.addColorStop(0.5, '#ffd84d'); ag.addColorStop(1, '#7ceeff');
+        ctx.strokeStyle = ag; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(548, 128); ctx.quadraticCurveTo(586, 66, 624, 128); ctx.stroke();
+        ctx.restore();
+        drawPill('同時!', 586, 86, '#ff5ea2', '#fff', '#fff', 11, 9);
+        drawToyAt('block', '#95d5f8', 548, 160, 0.52, 1, 1, false, beat * Math.PI, -bPulse * 9);
+        drawToyAt('plushie', '#ffb5c8', 624, 160, 0.52, -1, 1, false, beat * Math.PI, -bPulse * 9);
+      } else {
+        // ---- Page 4: むそう / FEVER / ALL JUST ----
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        for (let i = 0; i < 6; i++) {
+          const a = -0.9 + i * 0.35 + Math.sin(t * 1.4 + i) * 0.08;
+          ctx.fillStyle = ['#ff80b5', '#ffd84d', '#7ceeff'][i % 3];
+          ctx.beginPath();
+          ctx.moveTo(LW * 0.5, 0);
+          ctx.lineTo(LW * 0.5 + Math.sin(a - 0.08) * 420, 260);
+          ctx.lineTo(LW * 0.5 + Math.sin(a + 0.08) * 420, 260);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+
+        const steps = [
+          { lbl: 'よちよち 96', col: '#7cd4be' },
+          { lbl: 'あんよ 128', col: '#ffc45d' },
+          { lbl: 'むそう 166', col: '#ff7b52' },
+          { lbl: 'ちょーむそう 176 (×8)', col: '#ff4d94' },
+        ];
+        let sx = 37;
+        steps.forEach((s, i) => {
+          const w = i === 3 ? 174 : 114;
+          roundRect(ctx, sx, 16, w, 32, 99);
+          ctx.fillStyle = s.col; ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4; ctx.stroke();
+          ctx.font = '900 11.5px "Hiragino Maru Gothic ProN", sans-serif';
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(s.lbl, sx + w * 0.5, 32.5);
+          if (i < 3) {
+            const ax = sx + w + 15;
+            ctx.fillStyle = '#5d453e';
+            ctx.beginPath();
+            ctx.moveTo(ax - 4, 26);
+            ctx.lineTo(ax + 5, 32);
+            ctx.lineTo(ax - 4, 38);
+            ctx.closePath();
+            ctx.fill();
+          }
+          sx += w + 30;
+        });
+
+        ctx.save();
+        ctx.translate(186, 206 - GROUND_Y * 0.92);
+        ctx.scale(0.92, 0.92);
+        drawToddler(ctx, {
+          x: 0, yOffset: -Math.abs(Math.sin(t * 9)) * 6, facing: 1,
+          state: 'back', walkPhase: t * 8, scaleX: 1, scaleY: 1,
+          tilt: Math.sin(t * 3) * 0.05, capeAmount: 1.0, goldenDiaper: true,
+        }, t, false, 1, false);
+        ctx.restore();
+
+        roundRect(ctx, 310, 68, 336, 64, 16);
+        ctx.fillStyle = '#1e1836'; ctx.fill();
+        ctx.strokeStyle = '#ffd84d'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.font = '400 30px "Yuji Boku", "Yu Mincho", serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffe57a'; ctx.fillText('ぼくいちさい', 438, 100);
+        drawPill('ずかん22種', 586, 100, '#ff6088', '#fff', '#fff', 11.5, 10);
+
+        roundRect(ctx, 310, 146, 160, 68, 16);
+        ctx.fillStyle = '#fff5cf'; ctx.fill();
+        ctx.strokeStyle = '#f0a51f'; ctx.lineWidth = 2.8; ctx.stroke();
+        drawPill('ALL JUST!!', 390, 168, '#f0a51f', '#fff', '#fff', 11.5, 12);
+        ctx.font = '900 11px "Hiragino Maru Gothic ProN", sans-serif';
+        ctx.fillStyle = '#704416';
+        ctx.fillText('特別演出「真」', 390, 198);
+
+        roundRect(ctx, 486, 146, 160, 68, 16);
+        ctx.fillStyle = '#ffe9f3'; ctx.fill();
+        ctx.strokeStyle = '#ff5ea2'; ctx.lineWidth = 2.8; ctx.stroke();
+        drawPill('FEVER×ALL JUST', 566, 168, '#ff5ea2', '#fff', '#fff', 10.5, 9);
+        ctx.font = '900 11px "Hiragino Maru Gothic ProN", sans-serif';
+        ctx.fillStyle = '#8b1f4d';
+        ctx.fillText('超演出「神」', 566, 198);
+      }
+
+      ctx.restore();
     }
 
     _openZukan() {
@@ -3767,6 +4352,12 @@
 
     _onKeyDown(e) {
       if (e.repeat) return;
+      if (this.helpOpen) {
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); this._setHelpPage(this.helpPage - 1); }
+        else if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); this._setHelpPage(this.helpPage + 1); }
+        else if (e.code === 'Escape') { e.preventDefault(); this._closeHelp(); }
+        return;
+      }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
         e.preventDefault(); this.audio.unlock();
         if (this.mode === 'playing') this._handleInput(-1);
@@ -4632,6 +5223,7 @@
       this.time += rawDt;
       this._update(rawDt);
       this._render();
+      if (this.helpOpen) this._renderHelp();
       requestAnimationFrame((n) => this._loop(n));
     }
 
