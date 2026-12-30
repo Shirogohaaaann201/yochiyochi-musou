@@ -1152,16 +1152,31 @@
   /* Short landscape modal compact rules (placed AFTER base rules so cascade always wins!) */
   @media (max-height: 500px) {
     .help-card {
-      width: min(94vw, 540px);
-      padding: 9px 14px 10px;
-      gap: 6px;
-      border-radius: 22px;
+      width: min(94vw, 560px);
+      padding: 8px 12px 9px;
+      gap: 5px;
+      border-radius: 20px;
+      max-height: calc(100dvh - 12px);
+      overflow-y: auto;
     }
-    .help-stage { max-height: 178px; background: #fff9ef; }
-    #help-canvas { width: 100%; height: auto; max-height: 176px; }
-    .help-copy { min-height: 44px; gap: 2px; }
+    .help-head, .help-copy, .help-foot { flex-shrink: 0; }
+    .help-stage {
+      flex: 1 1 auto;
+      min-height: 92px;
+      height: min(176px, calc(100dvh - 142px));
+      background: repeating-linear-gradient(90deg, #fffbf2 0 36px, #fbece0 36px 56px);
+    }
+    #help-canvas {
+      width: auto;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 680 / 236;
+      object-fit: contain;
+    }
+    .help-copy { min-height: 0; gap: 2px; }
     .help-subtitle { font-size: 13.5px; }
-    .help-lines { font-size: 11px; line-height: 1.36; }
+    .help-lines { font-size: 11px; line-height: 1.34; }
     .help-note { font-size: 9.5px; margin-top: 1px; }
     .help-nav-btn { font-size: 11px; padding: 3px 12px; min-width: 78px; }
     .result-stage { gap: 10px; }
@@ -1198,6 +1213,25 @@
     .zukan-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; }
     .zk-item { padding: 5px 4px; font-size: 13px; }
     .zukan-note { font-size: 10px; }
+  }
+  @media (max-height: 360px) {
+    .help-card {
+      width: min(94vw, 560px);
+      padding: 5px 12px 6px;
+      gap: 3px;
+      border-radius: 18px;
+      max-height: calc(100dvh - 8px);
+    }
+    .help-head .zukan-title { font-size: 14px; }
+    .help-page-num { font-size: 10px; padding: 1px 7px; }
+    .help-head .btn-sub { font-size: 10.5px; padding: 2px 10px; }
+    .help-stage { height: min(160px, calc(100dvh - 114px)); }
+    .help-subtitle { font-size: 12px; line-height: 1.22; }
+    .help-lines { font-size: 10px; line-height: 1.26; }
+    .help-note { font-size: 9px; margin-top: 0; }
+    .help-nav-btn { font-size: 10px; padding: 2px 10px; min-width: 70px; }
+    .help-dot { width: 8px; height: 8px; }
+    .help-dot.active { width: 20px; }
   }
 </style>
 </head>
