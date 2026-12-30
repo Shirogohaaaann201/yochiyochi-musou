@@ -1,0 +1,13 @@
+# Exclude non-game files from Cloudflare Workers Static Assets uploads
+.git
+.gitignore
+.assetsignore
+README.md
+logo.png
+title_logo.png
+message_for_muse.md
+v1_prototype.html
+_tmp_*.html
+*.log
+.DS_Store
+Thumbs.db

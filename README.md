@@ -2,10 +2,10 @@
 
 1〜2歳児くらいの幼児が、おもちゃ相手に無駄にスタイリッシュなアクションを決めるブラウザゲーム試作です（Canvas 2D描画・Web Audioシンセ音、ロゴ／アイコンのみ軽量アセット使用）。
 
-## 遊ぶ（GitHub Pages）
+## 遊ぶ（公開URL）
 
-- **v1（居合版）**: https://shirogohaaaann201.github.io/yochiyochi-musou/
-- **v2（ビート×すれ違い×お片付け瞬獄殺版）**: https://shirogohaaaann201.github.io/yochiyochi-musou/v2.html
+- **メイン（全部盛り版）**: https://shirogohaaaann201.github.io/yochiyochi-musou/ （Cloudflare 公開時はルート `/` で開きます）
+- 旧 `/v2.html` へアクセスした場合も自動的に `/` へリダイレクトされます
 
 ## 操作
 
@@ -16,15 +16,16 @@
 
 ## ファイル構成
 
-- `index.html` — v1（居合の「静と動」試作）
-- `v2.html` — v2（1曲のまま加速・過剰化するチップチューン、すれ違いダッシュ、リボン仮止め、色×表裏ビート、むそう限定・瞬獄殺フィニッシュ、きめ文字ずかん・★レア決め文字・黄金おむつ・称号・シェア画像カード・タイトルミニデモ）
+- `index.html` — メイン（全部盛り版：1曲のまま加速・過剰化するチップチューン／ディスコFEVER、だるま・クッション・忍びウサギ・同時ペア、色×表裏ビート、4ページ図解モーダル、むそう限定・瞬獄殺フィニッシュ、きめ文字ずかん・★レア決め文字・黄金おむつ・称号・シェア画像カード・タイトルミニデモ）
+- `v2.html` — 旧URL・ブックマーク・既存PWA互換用のリダイレクト（`./` へ移動）
+- `.gitignore` / `.assetsignore` — ローカル生素材や試作退避ファイル等をリポジトリ・Cloudflareアップロードから除外
 - `manifest.webmanifest` / `sw.js` / `favicon.ico` / `icons/` — PWA設定・ネットワーク優先Service Worker・正方形ロゴから生成したホーム画面アイコン（`icon-192.png`, `icon-512.png`, `icon-512-maskable.png`, `apple-touch-icon.png`）＆顔寄りファビコン（`favicon.ico`, `icons/favicon-32.png`）
 - `assets/` — 軽量化済み画像アセット（`title_logo.webp`: タイトルロゴ、`logo_stamp.webp`: リザルト＆シェアカード用スタンプ、`ogp.jpg`: SNSリンクカード用 1200×630、`cover_square.jpg`: 外部投稿・SNSアイコン用 1024×1024 正方形カバー）
 - `licenses/YujiBoku-OFL.txt` — 埋め込みフォント「Yuji Boku」のSIL Open Font License 1.1全文
 
 ## ホーム画面に追加（PWA）
 
-スマホで `v2.html` を開き、ブラウザの共有メニュー／設定から「ホーム画面に追加」（Android は「アプリをインストール」）を行うと、アドレスバーなしの全画面で起動できます。Service Worker はネットワーク優先なので、更新後もオンライン時は最新版が反映されます。
+スマホでトップページ（`/`）を開き、ブラウザの共有メニュー／設定から「ホーム画面に追加」（Android は「アプリをインストール」）を行うと、アドレスバーなしの全画面で起動できます。Service Worker はネットワーク優先なので、更新後もオンライン時は最新版が反映されます。
 
 ## 使用フォント・ライセンス
 

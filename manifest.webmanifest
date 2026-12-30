@@ -1,9 +1,9 @@
 {
-  "name": "よちよち無双 v2",
+  "name": "よちよち無双",
   "short_name": "よちよち無双",
   "description": "1〜2歳児がおもちゃ相手に無駄にスタイリッシュな片付けを決めるリズムアクション",
   "lang": "ja",
-  "start_url": "./v2.html",
+  "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",

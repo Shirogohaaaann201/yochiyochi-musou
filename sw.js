@@ -1,6 +1,7 @@
-const CACHE_NAME = 'yochiyochi-musou-v2-10';
+const CACHE_NAME = 'yochiyochi-musou-v2-11';
 const CORE_ASSETS = [
-  './v2.html',
+  './',
+  './index.html',
   './assets/title_logo.webp',
   './assets/logo_stamp.webp',
   './manifest.webmanifest',
@@ -42,6 +43,6 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('./v2.html')))
+      .catch(() => caches.match(req).then((hit) => hit || caches.match('./') || caches.match('./index.html')))
   );
 });
