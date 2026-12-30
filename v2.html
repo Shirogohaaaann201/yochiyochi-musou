@@ -11,6 +11,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="preload" as="image" href="./assets/title_logo.webp">
 <title>よちよち無双 v2（全部盛り試作）</title>
 <style>
   /* Yuji Boku (佑字 朴) Regular 400 — Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
@@ -400,7 +401,7 @@
   }
 
   .title-block {
-    margin-top: clamp(20px, 7vh, 72px);
+    margin-top: clamp(10px, 3.2vh, 30px);
     text-align: center;
     display: flex;
     flex-direction: column;
@@ -409,63 +410,43 @@
   }
   .title-main {
     margin: 0;
-    font-family: var(--font-brush);
-    font-size: clamp(46px, 9.2vw, 94px);
-    font-weight: 400;
-    line-height: 1.02;
-    letter-spacing: 0.03em;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 2px;
     position: relative;
-    padding: 0 10px 7px;
+    line-height: 0;
   }
-  .logo-yochi {
-    display: inline-block;
-    color: #ff6e5d;
-    -webkit-text-stroke: 8px #fff;
-    paint-order: stroke fill;
-    text-shadow: 0 6px 0 rgba(93, 69, 62, 0.14), 0 10px 20px rgba(93, 69, 62, 0.14);
-    transform: rotate(-2deg);
+  .title-logo-img {
+    width: auto;
+    height: clamp(160px, 36vh, 270px);
+    max-width: min(88vw, 560px);
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 8px 18px rgba(93, 69, 62, 0.22));
+    animation: logoFloat 3.2s ease-in-out infinite;
+    user-select: none;
+    -webkit-user-drag: none;
   }
-  .logo-musou {
-    display: inline-block;
-    font-size: 1.16em;
-    color: #4f2624;
-    -webkit-text-stroke: 8px #fff8e8;
-    paint-order: stroke fill;
-    text-shadow: 0 6px 0 rgba(224, 90, 74, 0.32), 0 10px 22px rgba(79, 38, 36, 0.2);
-    transform: rotate(1.5deg) translateY(-1px);
-    margin-left: 2px;
-  }
-  .logo-slash {
-    position: absolute;
-    left: 4%;
-    right: 6%;
-    bottom: -2px;
-    height: 12px;
-    width: 90%;
-    pointer-events: none;
-    overflow: visible;
-    filter: drop-shadow(0 2px 3px rgba(93, 69, 62, 0.18));
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
   }
   .title-v2 {
+    position: absolute;
+    right: 6%;
+    top: 15%;
     font-family: var(--font-round);
-    font-size: 0.3em;
+    font-size: clamp(11px, 1.8vw, 15px);
     font-weight: 900;
+    line-height: 1.2;
     background: #6ed4be;
     color: #fff;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: 99px;
     border: 2.5px solid #fff;
-    box-shadow: 0 3px 0 rgba(93, 69, 62, 0.18);
-    text-shadow: none;
-    -webkit-text-stroke: 0;
+    box-shadow: 0 3px 0 rgba(93, 69, 62, 0.2);
     letter-spacing: 0.04em;
-    align-self: flex-start;
-    margin: 4px 0 0 4px;
-    transform: rotate(6deg);
+    transform: rotate(8deg);
   }
 
   .title-cta-area {
@@ -519,10 +500,9 @@
   }
 
   @media (max-height: 500px) {
-    .title-block { margin-top: clamp(6px, 4.5vh, 26px); }
-    .title-main { font-size: clamp(36px, 16vh, 70px); padding-bottom: 5px; }
-    .logo-yochi, .logo-musou { -webkit-text-stroke-width: 6px; }
-    .logo-slash { height: 10px; }
+    .title-block { margin-top: clamp(2px, 1.8vh, 10px); }
+    .title-logo-img { height: clamp(92px, 39vh, 176px); max-width: min(76vw, 380px); filter: drop-shadow(0 5px 12px rgba(93, 69, 62, 0.2)); }
+    .title-v2 { font-size: 11px; padding: 2px 7px; right: 5%; top: 14%; }
     .title-cta-area { margin-bottom: 2px; gap: 3px; }
     .title-cta-row { gap: 8px; flex-wrap: nowrap; }
     .title-cta-area .btn-primary { font-size: 16px; padding: 5px 28px; box-shadow: 0 3px 0 var(--ink), 0 6px 12px rgba(93, 69, 62, 0.2); }
@@ -592,8 +572,8 @@
   }
   @media (orientation: portrait) and (max-width: 720px) {
     #rotate-hint { display: inline-flex; align-items: center; gap: 6px; bottom: max(48px, calc(env(safe-area-inset-bottom) + 42px)); }
-    .title-block { margin-top: clamp(28px, 8vh, 88px); }
-    .title-main { font-size: clamp(48px, 12.2vw, 84px); }
+    .title-block { margin-top: clamp(26px, 8vh, 88px); }
+    .title-logo-img { width: min(88vw, 460px); height: auto; max-height: 36vh; }
     .title-cta-area { margin-bottom: max(92px, calc(env(safe-area-inset-bottom) + 84px)); }
     .title-cta-row {
       display: grid;
@@ -1021,11 +1001,8 @@
   <div id="title-overlay" class="overlay visible">
     <div class="title-block">
       <h1 class="title-main" aria-label="よちよち無双 v2">
-        <span class="logo-yochi">よちよち</span><span class="logo-musou">無双</span><span class="title-v2">v2</span>
-        <svg class="logo-slash" viewBox="0 0 360 18" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M4 13 Q185 3 356 6 Q190 11 4 13 Z" fill="#ffd84d" stroke="#5d453e" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M22 11 Q195 5 338 6.8" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
-        </svg>
+        <img class="title-logo-img" src="./assets/title_logo.webp" alt="よちよち無双">
+        <span class="title-v2">v2</span>
       </h1>
     </div>
 

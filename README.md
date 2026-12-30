@@ -18,7 +18,7 @@
 
 - `index.html` — v1（居合の「静と動」試作）
 - `v2.html` — v2（1曲のまま加速・過剰化するチップチューン、すれ違いダッシュ、リボン仮止め、色×表裏ビート、むそう限定・瞬獄殺フィニッシュ、きめ文字ずかん・★レア決め文字・黄金おむつ・称号・シェア画像カード・タイトルミニデモ）
-- `manifest.webmanifest` / `sw.js` / `icons/` — PWA（ホーム画面に追加して全画面・横向きで遊ぶための設定・ネットワーク優先Service Worker・アプリアイコン）
+- `manifest.webmanifest` / `sw.js` / `icons/` / `assets/` — PWA設定・ネットワーク優先Service Worker・アプリアイコン・軽量WebPタイトルロゴ
 - `licenses/YujiBoku-OFL.txt` — 埋め込みフォント「Yuji Boku」のSIL Open Font License 1.1全文
 
 ## ホーム画面に追加（PWA）
