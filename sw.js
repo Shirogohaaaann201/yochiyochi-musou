@@ -1,4 +1,4 @@
-const CACHE_NAME = 'yochiyochi-musou-v2-18';
+const CACHE_NAME = 'yochiyochi-musou-v2-19';
 const CORE_ASSETS = [
   './',
   './index.html',
