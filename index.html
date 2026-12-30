@@ -926,12 +926,18 @@
   }
   .new-best-badge.show { display: inline-flex; animation: rankBounce 0.55s ease; }
   .result-actions {
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
     justify-content: center;
-    gap: 10px;
-    flex-wrap: wrap;
+    justify-items: center;
+    gap: 12px 9px;
+    width: 100%;
   }
+  .result-actions #retry-btn {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .result-actions .btn-sub { white-space: nowrap; }
 
   /* Zukan Modal */
   #zukan-overlay {
@@ -1205,7 +1211,7 @@
     .stat { padding: 4px 6px; border-radius: 12px; }
     .stat-label { font-size: 9.5px; }
     .stat-value { font-size: 16.5px; }
-    .result-actions { gap: 6px; flex-wrap: nowrap; width: 100%; }
+    .result-actions { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: nowrap; width: 100%; }
     .result-actions .btn-primary { font-size: 14.5px; padding: 5px 22px; white-space: nowrap; flex-shrink: 0; }
     .result-actions .btn-sub { font-size: 11px; padding: 4px 11px; white-space: nowrap; flex-shrink: 0; }
     .zukan-card {
@@ -1477,21 +1483,11 @@
   }
   @media (orientation: portrait) and (max-width: 720px) {
     .result-actions {
-      display: grid;
-      grid-template-columns: repeat(3, auto);
-      justify-content: center;
-      justify-items: center;
-      gap: 8px 7px;
-      width: 100%;
-    }
-    .result-actions #retry-btn {
-      grid-column: 1 / -1;
-      order: -1;
+      gap: 11px 7px;
     }
     .result-actions .btn-sub {
       font-size: 11px;
       padding: 4px 10px;
-      white-space: nowrap;
     }
   }
   @media (max-height: 500px) {
@@ -1515,14 +1511,22 @@
     .ranking-list { min-height: 72px; }
   }
   @media (max-height: 360px) {
-    .result-card { padding: 6px 14px 7px; gap: 4px; max-height: calc(100dvh - 68px); }
-    .result-logo-emblem { width: 32px; }
-    .result-title { font-size: 18px; }
-    .stat { padding: 3px 5px; }
-    .stat-value { font-size: 15px; }
-    .rank-submit { padding: 3px 7px; gap: 1px; }
-    .rank-name-input { height: 27px; }
-    .btn-rank-send { height: 27px; }
+    .result-stage { gap: 4px; }
+    .ad-slot { padding: 1px 4px 2px; gap: 1px; border-radius: 10px; }
+    .ad-label { font-size: 8px; }
+    .result-card { padding: 5px 14px 8px; gap: 3px; max-height: calc(100dvh - 64px); }
+    .result-logo-emblem { width: 28px; }
+    .result-title { font-size: 17px; }
+    .shogo-badge { font-size: 10px; padding: 0 8px; }
+    .stat { padding: 2px 5px; }
+    .stat-label { font-size: 8.5px; }
+    .stat-value { font-size: 14px; margin-top: 0; }
+    .rank-submit { padding: 2px 7px; gap: 1px; }
+    .rank-name-input { height: 25px; }
+    .btn-rank-send { height: 25px; font-size: 10.5px; }
+    .rank-submit-msg { font-size: 9.5px; min-height: 11px; }
+    .result-actions .btn-primary { font-size: 13px; padding: 3px 18px; box-shadow: 0 2px 0 var(--ink); }
+    .result-actions .btn-sub { font-size: 10.5px; padding: 3px 10px; }
   }
 </style>
 </head>
