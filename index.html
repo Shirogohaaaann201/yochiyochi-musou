@@ -555,6 +555,59 @@
     backdrop-filter: blur(2.5px);
     -webkit-backdrop-filter: blur(2.5px);
   }
+  .result-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    max-width: 96vw;
+    max-height: calc(100dvh - 16px);
+  }
+  .ad-slot {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 8px 6px;
+    border-radius: 14px;
+    background: rgba(255, 250, 242, 0.9);
+    border: 1.5px solid rgba(93, 69, 62, 0.16);
+    box-shadow: 0 4px 12px rgba(93, 69, 62, 0.12);
+    flex-shrink: 0;
+  }
+  .ad-label {
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: rgba(93, 69, 62, 0.62);
+  }
+  .ad-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-width: 320px;
+    min-height: 50px;
+    border-radius: 6px;
+  }
+  .ad-slot.is-pc .ad-box {
+    width: 300px;
+    height: 250px;
+    min-width: 300px;
+    min-height: 250px;
+  }
+  @media (min-width: 790px) and (min-height: 501px) {
+    .result-stage {
+      flex-direction: row;
+      gap: 24px;
+    }
+    .ad-slot {
+      padding: 6px 8px 8px;
+    }
+  }
   .result-card {
     background: var(--card);
     border: 3.5px solid var(--ink);
@@ -1111,9 +1164,11 @@
     .help-lines { font-size: 11px; line-height: 1.36; }
     .help-note { font-size: 9.5px; margin-top: 1px; }
     .help-nav-btn { font-size: 11px; padding: 3px 12px; min-width: 78px; }
+    .result-stage { gap: 10px; }
+    .ad-slot { padding: 3px 6px 5px; gap: 2px; border-radius: 12px; }
     .result-card {
       width: min(94vw, 580px);
-      max-height: calc(100dvh - 18px);
+      max-height: calc(100dvh - 100px);
       padding: 12px 18px 14px;
       gap: 8px;
       border-radius: 22px;
@@ -1228,36 +1283,42 @@
   </div>
 
   <div id="gameover-overlay" class="overlay">
-    <div class="result-card">
-      <div class="result-head">
-        <img class="result-logo-emblem" src="./assets/logo_stamp.webp" alt="">
-        <h2 class="result-title">おしまい！</h2>
+    <div class="result-stage">
+      <div class="result-card">
+        <div class="result-head">
+          <img class="result-logo-emblem" src="./assets/logo_stamp.webp" alt="">
+          <h2 class="result-title">おしまい！</h2>
+        </div>
+        <div class="new-best-badge" id="new-best-badge">★ ベストこうしん！ ★</div>
+        <div class="shogo-badge" id="res-shogo">称号：よちよち剣士</div>
+        <div class="result-grid">
+          <div class="stat highlight">
+            <div class="stat-label">スコア</div>
+            <div class="stat-value" id="res-score">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">ベスト</div>
+            <div class="stat-value" id="res-best">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">最大コンボ</div>
+            <div class="stat-value" id="res-max-combo">0</div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">最高ランク</div>
+            <div class="stat-value" id="res-best-rank">よちよち</div>
+          </div>
+        </div>
+        <div class="result-actions">
+          <button id="retry-btn" class="btn-primary" type="button">もういちど</button>
+          <button id="share-open-btn" class="btn-sub" type="button">シェア画像</button>
+          <button id="res-zukan-btn" class="btn-sub" type="button">ずかん <span id="res-zukan-cnt">0/22</span></button>
+        </div>
       </div>
-      <div class="new-best-badge" id="new-best-badge">★ ベストこうしん！ ★</div>
-      <div class="shogo-badge" id="res-shogo">称号：よちよち剣士</div>
-      <div class="result-grid">
-        <div class="stat highlight">
-          <div class="stat-label">スコア</div>
-          <div class="stat-value" id="res-score">0</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">ベスト</div>
-          <div class="stat-value" id="res-best">0</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">最大コンボ</div>
-          <div class="stat-value" id="res-max-combo">0</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">最高ランク</div>
-          <div class="stat-value" id="res-best-rank">よちよち</div>
-        </div>
-      </div>
-      <div class="result-actions">
-        <button id="retry-btn" class="btn-primary" type="button">もういちど</button>
-        <button id="share-open-btn" class="btn-sub" type="button">シェア画像</button>
-        <button id="res-zukan-btn" class="btn-sub" type="button">ずかん <span id="res-zukan-cnt">0/22</span></button>
-      </div>
+      <aside class="ad-slot" id="ad-slot" aria-label="広告">
+        <span class="ad-label">広告</span>
+        <div class="ad-box" id="ad-box"></div>
+      </aside>
     </div>
   </div>
 
@@ -3356,6 +3417,9 @@
       this.shareDownloadBtn = document.getElementById('share-download-btn');
       this.shareXBtn = document.getElementById('share-x-btn');
       this.resShogoEl = document.getElementById('res-shogo');
+      this.adSlotEl = document.getElementById('ad-slot');
+      this.adBoxEl = document.getElementById('ad-box');
+      this.adInitialized = false;
 
       this.save = loadSave();
       this._refreshMetaUI();
@@ -3490,7 +3554,7 @@
       }, { passive: false });
       document.addEventListener('touchend', (e) => {
         const now = performance.now();
-        const inControl = e.target.closest && e.target.closest('button, a, .zukan-grid, .share-card-box, .result-card, .help-card');
+        const inControl = e.target.closest && e.target.closest('button, a, .zukan-grid, .share-card-box, .result-card, .help-card, .ad-slot');
         if (!inControl && e.target !== this.canvas && now - this._lastTouchEndMs < 400) {
           e.preventDefault();
         }
@@ -5097,6 +5161,39 @@
       this.shareOverlay.classList.add('visible');
     }
 
+    _mountResultAdOnce() {
+      if (this.adInitialized || !this.adBoxEl || !this.adSlotEl) return;
+      this.adInitialized = true;
+      const usePcAd = window.matchMedia && window.matchMedia('(min-width: 790px) and (min-height: 501px)').matches;
+      const adId = usePcAd
+        ? '68ea629d2eea85fd6e4a9fba69dd3a4e'
+        : '45ff62b84a7ce0a7d5802d44eeb5b030';
+      this.adSlotEl.classList.toggle('is-pc', usePcAd);
+      this.adSlotEl.classList.toggle('is-sp', !usePcAd);
+
+      const adDiv = document.createElement('div');
+      adDiv.className = 'admax-ads';
+      adDiv.setAttribute('data-admax-id', adId);
+      adDiv.style.display = 'inline-block';
+      if (usePcAd) {
+        adDiv.style.width = '300px';
+        adDiv.style.height = '250px';
+      }
+      this.adBoxEl.appendChild(adDiv);
+
+      window.admaxads = window.admaxads || [];
+      window.admaxads.push({ admax_id: adId, type: 'banner' });
+
+      if (!document.querySelector('script[src="https://adm.shinobi.jp/st/t.js"]')) {
+        const s = document.createElement('script');
+        s.type = 'text/javascript';
+        s.charset = 'utf-8';
+        s.src = 'https://adm.shinobi.jp/st/t.js';
+        s.async = true;
+        document.body.appendChild(s);
+      }
+    }
+
     _triggerHurt(culprit) {
       this.balanceWarns = 0;
       this.justStreak = 0;
@@ -5170,6 +5267,7 @@
           if (this.mode === 'gameover') {
             this.hudEl.classList.remove('visible');
             this.gameoverEl.classList.add('visible');
+            this._mountResultAdOnce();
           }
         }, 700);
         setTimeout(() => { this.retryBtn.disabled = false; }, 1180);
