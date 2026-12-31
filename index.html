@@ -746,22 +746,17 @@
     justify-content: center;
     min-width: 0;
   }
-  .share-head {
-    grid-area: head;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    width: 100%;
-  }
   .share-mode-row {
     display: none;
     align-items: center;
     justify-content: center;
     gap: 4px;
+    max-width: 100%;
     background: rgba(93, 69, 62, 0.08);
     border-radius: 999px;
     padding: 3px;
+    position: relative;
+    z-index: 2;
   }
   .share-mode-row.visible { display: inline-flex; }
   .share-mode-btn {
@@ -769,13 +764,20 @@
     background: transparent;
     color: var(--ink-soft);
     font-family: var(--font-round);
-    font-size: 11px;
+    font-size: 12.5px;
     font-weight: 900;
-    padding: 3px 10px;
+    min-height: 36px;
+    padding: 6px 16px;
     border-radius: 999px;
     cursor: pointer;
     touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
     white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .share-mode-btn.active {
     background: #fff;
@@ -791,9 +793,10 @@
     width: 100%;
   }
   .share-preview-img {
+    aspect-ratio: 1200 / 630;
     max-width: 100%;
     max-height: 58dvh;
-    width: auto;
+    width: 100%;
     height: auto;
     border-radius: 14px;
     border: 2.5px solid rgba(93, 69, 62, 0.18);
@@ -832,15 +835,15 @@
   .btn-x:hover { filter: brightness(1.18); }
   @media (max-height: 500px) {
     .share-card-box {
-      width: min(94vw, 760px);
+      width: min(95vw, 790px);
       max-height: calc(100dvh - 18px);
       padding: 10px 14px;
       border-radius: 22px;
-      grid-template-columns: minmax(0, 1fr) 158px;
+      grid-template-columns: minmax(0, 1fr) 178px;
       grid-template-rows: auto auto;
       grid-template-areas: "media head" "media side";
       align-content: center;
-      gap: 12px 14px;
+      gap: 16px 14px;
       overflow: hidden;
     }
     .share-head {
@@ -848,6 +851,18 @@
       align-items: stretch;
       text-align: center;
       gap: 4px;
+      margin-bottom: 4px;
+    }
+    .share-mode-row.visible {
+      display: flex;
+      width: 100%;
+    }
+    .share-mode-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 34px;
+      font-size: 11px;
+      padding: 6px 4px;
     }
     .share-head .zukan-title { font-size: 15px; }
     .share-preview-img {
@@ -4069,6 +4084,9 @@
       this.feverEqIntensity = 0;
       this.bestSnap = null;
       this.shareMode = 'snap';
+      this._shareCardCache = { snap: null, art: null };
+      this._shareBackdropArmed = false;
+      this.shareCardBoxEl = this.shareOverlay.querySelector('.share-card-box');
       this.shareModeRowEl = document.getElementById('share-mode-row');
       this.shareModeBtns = Array.from(document.querySelectorAll('#share-mode-row .share-mode-btn'));
       this.waveAllJust = true;
@@ -4254,18 +4272,30 @@
       document.getElementById('share-open-btn').addEventListener('click', (e) => {
         e.stopPropagation(); this._openShareCard();
       });
+      if (this.shareCardBoxEl) {
+        this.shareCardBoxEl.addEventListener('click', (e) => e.stopPropagation());
+      }
       this.shareModeBtns.forEach((btn) => {
         btn.addEventListener('click', (e) => {
+          e.preventDefault();
           e.stopPropagation();
-          this.shareMode = btn.dataset.mode === 'art' ? 'art' : 'snap';
+          const nextMode = btn.dataset.mode === 'art' ? 'art' : 'snap';
+          if (this.shareMode === nextMode) return;
+          this.shareMode = nextMode;
           this._renderShareCard();
         });
       });
       document.getElementById('share-close-btn').addEventListener('click', (e) => {
         e.stopPropagation(); this.shareOverlay.classList.remove('visible');
       });
+      this.shareOverlay.addEventListener('pointerdown', (e) => {
+        this._shareBackdropArmed = (e.target === this.shareOverlay);
+      });
       this.shareOverlay.addEventListener('click', (e) => {
-        if (e.target === this.shareOverlay) this.shareOverlay.classList.remove('visible');
+        if (this._shareBackdropArmed && e.target === this.shareOverlay) {
+          this.shareOverlay.classList.remove('visible');
+        }
+        this._shareBackdropArmed = false;
       });
       document.getElementById('title-ranking-btn').addEventListener('click', (e) => {
         e.stopPropagation(); this._openRanking(this.rankingScope);
@@ -4436,6 +4466,7 @@
       this.feverCount = 0; this.allJustWaves = 0; this.apexCount = 0;
       this.fullFeverCount = 0; this.feverPerfection = false; this.feverAllJustWaves = 0; this.feverEqIntensity = 0;
       this.bestSnap = null; this.shareMode = 'snap';
+      this._shareCardCache = { snap: null, art: null };
       this.audio.setFeverEQ(0);
       this.waveAllJust = true; this.waveStartedInFever = false; this.pendingFeverBanner = false;
       this.waveHitCount = 0; this.waveTotalEnemies = 1;
@@ -5928,6 +5959,8 @@
     }
 
     _openShareCard() {
+      this._shareCardCache = { snap: null, art: null };
+      this._shareBackdropArmed = false;
       this.shareMode = this.bestSnap ? 'snap' : 'art';
       this._renderShareCard();
       this.shareOverlay.classList.add('visible');
@@ -5936,11 +5969,23 @@
     _renderShareCard() {
       const hasSnap = !!(this.bestSnap && this.bestSnap.canvas);
       const useSnap = hasSnap && this.shareMode === 'snap';
+      const cacheKey = useSnap ? 'snap' : 'art';
       if (this.shareModeRowEl) {
         this.shareModeRowEl.classList.toggle('visible', hasSnap);
       }
       if (this.shareModeBtns) {
-        this.shareModeBtns.forEach((b) => b.classList.toggle('active', b.dataset.mode === (useSnap ? 'snap' : 'art')));
+        this.shareModeBtns.forEach((b) => {
+          const active = b.dataset.mode === cacheKey;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+      const cached = this._shareCardCache && this._shareCardCache[cacheKey];
+      if (cached) {
+        this.sharePreviewImg.src = cached.dataUrl;
+        this.shareDownloadBtn.href = cached.dataUrl;
+        this.shareXBtn.href = cached.xHref;
+        return;
       }
 
       const c = document.createElement('canvas');
@@ -6085,12 +6130,14 @@
         g.fillText(`${shareDisplayUrl}  |  #よちよち無双`, 1162, 571, 556);
 
         const snapDataUrl = c.toDataURL('image/png');
-        this.sharePreviewImg.src = snapDataUrl;
-        this.shareDownloadBtn.href = snapDataUrl;
         const headTag = hasFull ? '【超神・フルむそう達成！】\n' : '';
         const wordBit = this.lastFinishWord ? `／きめ文字「${this.lastFinishWord.text}」` : '';
         const tweet = `${headTag}『よちよち無双』\n称号：${this.currentShogo}\nスコア：${this.score}（最大コンボ ${this.maxCombo}）${wordBit}\nずかん：${this.save.words.length}/${FINISH_CATALOG.length}\n#よちよち無双`;
-        this.shareXBtn.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}&url=${encodeURIComponent(shareFullUrl)}`;
+        const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}&url=${encodeURIComponent(shareFullUrl)}`;
+        this._shareCardCache.snap = { dataUrl: snapDataUrl, xHref };
+        this.sharePreviewImg.src = snapDataUrl;
+        this.shareDownloadBtn.href = snapDataUrl;
+        this.shareXBtn.href = xHref;
         return;
       }
 
@@ -6249,13 +6296,14 @@
       g.fillText(`${shareDisplayUrl}  |  #よちよち無双`, 1136, 578);
 
       const dataUrl = c.toDataURL('image/png');
-      this.sharePreviewImg.src = dataUrl;
-      this.shareDownloadBtn.href = dataUrl;
-
       const headTag = hasFull ? '【超神・フルむそう達成！】\n' : '';
       const wordBit = this.lastFinishWord ? `／きめ文字「${this.lastFinishWord.text}」` : '';
       const tweet = `${headTag}『よちよち無双』\n称号：${this.currentShogo}\nスコア：${this.score}（最大コンボ ${this.maxCombo}）${wordBit}\nずかん：${this.save.words.length}/${FINISH_CATALOG.length}\n#よちよち無双`;
-      this.shareXBtn.href = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}&url=${encodeURIComponent(shareFullUrl)}`;
+      const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweet)}&url=${encodeURIComponent(shareFullUrl)}`;
+      this._shareCardCache.art = { dataUrl, xHref };
+      this.sharePreviewImg.src = dataUrl;
+      this.shareDownloadBtn.href = dataUrl;
+      this.shareXBtn.href = xHref;
     }
 
     _mountResultAdOnce() {
