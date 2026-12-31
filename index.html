@@ -3715,7 +3715,7 @@
     ctx.save();
     ctx.translate(g.x, g.y);
     ctx.rotate(g.rot);
-    ctx.scale(g.scale, g.scale);
+    ctx.scale(g.scale * (1 + (g.bSquash || 0) * 0.78), g.scale * (1 - (g.bSquash || 0) * 0.62));
     ctx.lineJoin = 'round'; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 3;
 
     if (g.kind === 'block') {
@@ -3863,6 +3863,87 @@
       ctx.fill();
     }
     ctx.restore();
+  }
+
+  // Smooth Catmull-Rom spline sampler + tapered glowing slash-dash ribbon!
+  function sampleCatmullRom(pts, segs = 6) {
+    if (!pts || pts.length < 2) return pts ? pts.slice() : [];
+    const out = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      for (let s = 0; s < segs; s++) {
+        const t = s / segs;
+        const t2 = t * t, t3 = t2 * t;
+        out.push({
+          x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+          y: 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+        });
+      }
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+
+  function drawCatmullRibbon(ctx, r) {
+    const t = clamp(r.age / r.life, 0, 1);
+    const pts = r.pts;
+    if (!pts || pts.length < 3) return;
+    const headFrac = Math.min(1, t * 4.5);
+    const tailFrac = Math.max(0, (t - 0.14) / 0.86);
+    const i0 = Math.floor(tailFrac * (pts.length - 2));
+    const i1 = Math.max(i0 + 2, Math.ceil(headFrac * (pts.length - 1)));
+    const slice = pts.slice(i0, Math.min(pts.length, i1 + 1));
+    if (slice.length < 3) return;
+    const alpha = Math.pow(1 - t, 1.15);
+    const maxW = r.width * (1 - t * 0.45);
+
+    const drawBand = (widthMul, fill, a) => {
+      const left = [], right = [];
+      for (let i = 0; i < slice.length; i++) {
+        const p = slice[i];
+        const prev = slice[Math.max(0, i - 1)];
+        const next = slice[Math.min(slice.length - 1, i + 1)];
+        const dx = next.x - prev.x, dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const u = i / (slice.length - 1);
+        const taper = Math.sin(u * Math.PI);
+        const hw = maxW * widthMul * (0.12 + 0.88 * Math.pow(taper, 0.72));
+        left.push({ x: p.x + nx * hw, y: p.y + ny * hw });
+        right.push({ x: p.x - nx * hw, y: p.y - ny * hw });
+      }
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(left[0].x, left[0].y);
+      for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
+      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+
+    const first = slice[0], last = slice[slice.length - 1];
+    const g = ctx.createLinearGradient(first.x, first.y, last.x, last.y);
+    if (r.style === 'fever') {
+      g.addColorStop(0, '#ff4d94'); g.addColorStop(0.5, '#ffca28'); g.addColorStop(1, '#26c6ff');
+      drawBand(1.22, 'rgba(255, 77, 148, 0.42)', alpha * 0.85);
+    } else if (r.style === 'offbeat') {
+      g.addColorStop(0, '#854dff'); g.addColorStop(0.55, '#ffc928'); g.addColorStop(1, '#fff3b0');
+      drawBand(1.20, 'rgba(110, 62, 224, 0.40)', alpha * 0.85);
+    } else if (r.style === 'just') {
+      g.addColorStop(0, '#ff6e9c'); g.addColorStop(0.5, '#ffc428'); g.addColorStop(1, '#ffefa0');
+      drawBand(1.18, 'rgba(224, 108, 72, 0.36)', alpha * 0.82);
+    } else {
+      g.addColorStop(0, '#36bfa0'); g.addColorStop(0.6, '#48c6f0'); g.addColorStop(1, '#b8f3ff');
+      drawBand(1.16, 'rgba(42, 138, 128, 0.30)', alpha * 0.78);
+    }
+    drawBand(1.0, g, alpha * 0.94);
+    drawBand(0.38, '#ffffff', alpha * 0.96);
   }
 
   // Concise 4-page visual tutorial data (paired with live animated mini-Canvas diagrams!)
@@ -4074,6 +4155,8 @@
       this.wrapped = [];
       this.gifts = [];
       this.slashes = [];
+      this.ribbons = [];
+      this.spirals = [];
       this.particles = [];
       this.afterimages = [];
       this.popups = [];
@@ -4385,7 +4468,7 @@
 
       this.player = this._makePlayer();
       this.enemies = []; this.wrapped = []; this.gifts = [];
-      this.slashes = []; this.particles = []; this.afterimages = [];
+      this.slashes = []; this.ribbons = []; this.spirals = []; this.particles = []; this.afterimages = [];
       this.popups = []; this.tapFlashes = []; this.finishLines = [];
       this.waveNumber = 0;
 
@@ -5322,6 +5405,9 @@
           rankAnim = 'rank-up';
           this.audio.playRankUp(this.rankIndex);
           this._spawnPopup(0, GROUND_Y - 210, `${RANKS[this.rankIndex].name}！`, RANKS[this.rankIndex].color, 36);
+          if (this.rankIndex === RANKS.length - 1) {
+            this._spawnSpiralGather(0, GROUND_Y - 68, 22, 'musou', 240, 0.56);
+          }
         }
       }
 
@@ -5385,6 +5471,22 @@
         smear: slashSmear,
         angleJitter: rand(-0.22, 0.22),
       });
+      // Smooth Catmull-Rom glowing slash-dash ribbon linking prevX -> enemyX -> destX!
+      const arcSign = (this.kills % 2 === 0 ? -1 : 1);
+      const ribbonCtrl = [
+        { x: prevX, y: GROUND_Y - 64 },
+        { x: lerp(prevX, enemyX, 0.5), y: GROUND_Y - 72 + arcSign * (isJust ? 36 : 22) },
+        { x: enemyX, y: GROUND_Y - 70 - arcSign * (isJust ? 26 : 14) },
+        { x: destX + dir * (isJust ? 42 : 24), y: GROUND_Y - 62 + arcSign * 10 },
+      ];
+      this.ribbons.push({
+        pts: sampleCatmullRom(ribbonCtrl, 6),
+        width: isJust ? (this.feverActive ? 26 : 19 + this.rankIndex * 1.6) : 13,
+        style: this.feverActive ? 'fever' : isOffbeatJust ? 'offbeat' : isJust ? 'just' : 'normal',
+        age: 0,
+        life: isJust ? (this.feverActive ? 0.36 : 0.30) : 0.24,
+      });
+      if (this.ribbons.length > 10) this.ribbons.shift();
       this.waveHitCount++;
       if (!isJust) {
         this.waveAllJust = false;
@@ -5425,6 +5527,7 @@
           }
           this.audio.playRankUp(5);
           this._spawnConfettiBurst(0, GROUND_Y - 140, 48, 1.5);
+          this._spawnSpiralGather(0, GROUND_Y - 68, 28, 'fever', 280, 0.62);
           this.shakeMag = Math.max(this.shakeMag, 14);
           this.flashWhite = 0.35;
           this._triggerImpact('fever', 0.060);
@@ -5647,6 +5750,9 @@
       this.player.state = 'slash';
       this.player.capeAmount = 1.0;
       if (isFever || isTrue) this.player.goldenDiaper = true;
+      if (isTrue || isApex || isFullFever) {
+        this._spawnSpiralGather(0, GROUND_Y - 72, isFullFever ? 28 : 20, isFullFever ? 'fever' : 'apex', isFullFever ? 290 : 240, 0.52);
+      }
     }
 
     _updateFinisher(dt) {
@@ -5727,6 +5833,7 @@
           f.sheathed = true;
           this.audio.playSheatheClink();
           this._spawnStars(0, GROUND_Y - 118, 12, 1.2);
+          this._spawnSpiralGather(12, GROUND_Y - 58, 22, 'sheathe', 210, 0.42);
           this._spawnPopup(58, GROUND_Y - 146, 'カチッ', '#fff5c4', 24);
           this.flashWhite = Math.max(this.flashWhite, 0.24);
         }
@@ -5795,7 +5902,7 @@
           scale: rand(0.9, 1.12),
           color: pick(['#ffbccd', '#fff0a6', '#b8ebd9', '#a9def9', '#dcc6ff']),
           ribbon: pick(['#ff7a9e', '#ffbe4f', '#60c7ad', '#85a6ff']),
-          age: 0, life: 1.45,
+          age: 0, life: 1.75, bSquash: 0, bouncedOnce: false,
         });
         this._spawnConfettiBurst(w.x, wy, isMega ? 18 : 10, isMega ? 1.3 : 0.9);
         this._spawnStars(w.x, wy, isMega ? 8 : 4, isMega ? 1.15 : 0.8);
@@ -6318,10 +6425,38 @@
       for (let i = 0; i < count; i++) {
         this.particles.push({
           kind: 'puff', x: x + rand(-18, 18), y: y - rand(2, 10),
-          vx: rand(-90, 90), vy: rand(-85, -20), size: rand(8, 15), color: '#f2dec8',
+          vx: rand(-90, 90), vy: rand(-85, -20), size: rand(8, 15), color: '#d8b99e',
           rot: 0, vrot: 0, age: 0, life: rand(0.32, 0.56), gravity: 80,
         });
       }
+    }
+    // Logarithmic spiral inward gathering ("溜め・覚醒" sparkles, pure math & zero beat-clock effect!)
+    _spawnSpiralGather(tx, ty, count, style = 'musou', maxR = 250, life = 0.54) {
+      const palettes = {
+        musou:   ['#ffe066', '#ff9ec4', '#ffffff', '#ffd07a'],
+        fever:   ['#ff80b5', '#ffd84d', '#7ceeff', '#c49bff', '#ffffff'],
+        apex:    ['#ff80b5', '#ffd84d', '#7ceeff', '#ffffff'],
+        sheathe: ['#fff6bd', '#ffd84d', '#ff9ec8', '#ffffff'],
+      };
+      const pal = palettes[style] || palettes.musou;
+      for (let i = 0; i < count; i++) {
+        const theta0 = (i / count) * Math.PI * 2 + rand(-0.22, 0.22);
+        const r0 = maxR * rand(0.68, 1.08);
+        const px = tx + Math.cos(theta0) * r0;
+        const py = ty + Math.sin(theta0) * r0 * 0.52;
+        this.spirals.push({
+          tx, ty, r0, theta0,
+          k: rand(2.5, 3.2),
+          omega: rand(5.2, 7.6) * (i % 2 === 0 ? 1 : -1),
+          x: px, y: py, prevX: px, prevY: py,
+          size: rand(5.5, 11.5),
+          color: pal[i % pal.length],
+          star: i % 2 === 0,
+          age: -rand(0, 0.08),
+          life: life * rand(0.84, 1.12),
+        });
+      }
+      if (this.spirals.length > 72) this.spirals.splice(0, this.spirals.length - 72);
     }
     _spawnPopup(x, y, text, color, size = 24) {
       this.popups.push({ x: x + rand(-8, 8), y, vy: -74, text, color, size, age: 0, life: 0.68 });
@@ -6402,6 +6537,23 @@
         this.slashes[i].age += rawDt;
         if (this.slashes[i].age >= this.slashes[i].life) this.slashes.splice(i, 1);
       }
+      for (let i = this.ribbons.length - 1; i >= 0; i--) {
+        this.ribbons[i].age += rawDt;
+        if (this.ribbons[i].age >= this.ribbons[i].life) this.ribbons.splice(i, 1);
+      }
+      for (let i = this.spirals.length - 1; i >= 0; i--) {
+        const sp = this.spirals[i];
+        sp.age += rawDt;
+        if (sp.age >= sp.life) { this.spirals.splice(i, 1); continue; }
+        if (sp.age < 0) continue;
+        const p = clamp(sp.age / sp.life, 0, 1);
+        const r = sp.r0 * Math.exp(-sp.k * p);
+        const th = sp.theta0 + sp.omega * p;
+        sp.prevX = sp.x;
+        sp.prevY = sp.y;
+        sp.x = sp.tx + Math.cos(th) * r;
+        sp.y = sp.ty + Math.sin(th) * r * 0.52;
+      }
       for (let i = this.popups.length - 1; i >= 0; i--) {
         const pp = this.popups[i];
         pp.age += rawDt; pp.y += pp.vy * rawDt; pp.vy *= 0.93;
@@ -6409,8 +6561,28 @@
       }
       for (let i = this.gifts.length - 1; i >= 0; i--) {
         const g = this.gifts[i];
-        g.age += rawDt; g.vy += 880 * rawDt;
+        g.age += rawDt; g.vy += 900 * rawDt;
         g.x += g.vx * rawDt; g.y += g.vy * rawDt; g.rot += g.vrot * rawDt;
+        // Cute coefficient-of-restitution floor bounce on the nursery rug!
+        const giftFloorY = GROUND_Y - 6;
+        if (g.y > giftFloorY && g.vy > 0) {
+          g.y = giftFloorY;
+          if (g.vy > 65) {
+            const restit = g.kind === 'block' ? 0.42 : 0.50;
+            g.vy *= -restit;
+            g.vx *= 0.82;
+            g.vrot *= 0.54;
+            g.bSquash = Math.min(0.32, Math.abs(g.vy) / 560);
+            if (!g.bouncedOnce) {
+              g.bouncedOnce = true;
+              this._spawnDust(g.x, GROUND_Y + 6, 3);
+            }
+          } else {
+            g.vy = 0; g.vx *= 0.78; g.vrot *= 0.5;
+            g.rot = lerp(g.rot, 0, clamp(rawDt * 8, 0, 1));
+          }
+        }
+        if (g.bSquash > 0) g.bSquash = Math.max(0, g.bSquash - rawDt * 3.4);
         if (g.age >= g.life) this.gifts.splice(i, 1);
       }
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -6420,7 +6592,29 @@
         pt.vy += pt.gravity * rawDt;
         if (pt.kind === 'confetti') { pt.vx += Math.sin(pt.age * 11 + pt.sway) * 85 * rawDt; pt.vx *= 1 - 0.65 * rawDt; }
         pt.x += pt.vx * rawDt; pt.y += pt.vy * rawDt; pt.rot += pt.vrot * rawDt;
-        if (pt.y > GROUND_Y + 30) { pt.y = GROUND_Y + 30; pt.vy *= -0.2; pt.vx *= 0.72; }
+        // Per-kind coefficient of restitution (stars bounce playfully, confetti lands softly!)
+        const floorY = pt.kind === 'star' ? GROUND_Y + 12 : pt.kind === 'confetti' ? GROUND_Y + 26 : GROUND_Y + 18;
+        if (pt.y > floorY && pt.vy > 0) {
+          pt.y = floorY;
+          if (pt.kind === 'star') {
+            if (Math.abs(pt.vy) > 42) {
+              pt.vy *= -0.62;
+              pt.vx *= 0.86;
+              pt.vrot *= 0.78;
+              pt.bSquash = 0.34;
+            } else {
+              pt.vy = 0; pt.vx *= 0.82; pt.vrot *= 0.7;
+            }
+          } else if (pt.kind === 'confetti') {
+            pt.vy *= -0.28;
+            pt.vx *= 0.78;
+            pt.vrot *= 0.65;
+          } else {
+            pt.vy *= -0.18;
+            pt.vx *= 0.72;
+          }
+        }
+        if (pt.bSquash > 0) pt.bSquash = Math.max(0, pt.bSquash - rawDt * 3.8);
       }
 
       // Scroll background softly in groove with BPM!
@@ -6788,6 +6982,55 @@
         ctx.restore();
       }
 
+      // 6b) Smooth Catmull-Rom dash-slash light ribbons (behind hero & crescent arc!)
+      for (const r of this.ribbons) drawCatmullRibbon(ctx, r);
+
+      // 6c) Curved logarithmic spiral inward-gathering ribbons (behind hero so face & line art stay crystal clear!)
+      for (const sp of this.spirals) {
+        if (sp.age < 0) continue;
+        const p = clamp(sp.age / sp.life, 0, 1);
+        const a = Math.sin(Math.min(1, p * 4.5) * Math.PI * 0.5) * clamp(1 - Math.pow(p, 2.2), 0, 1);
+        const trailLen = 0.24;
+        const segs = 7;
+        ctx.save();
+        // Curved tapered spiral ribbon sampled directly along exact r0*exp(-k*pp), theta0+omega*pp!
+        const left = [], right = [];
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const pp = Math.max(0, p - trailLen * (1 - u));
+          const r = sp.r0 * Math.exp(-sp.k * pp);
+          const th = sp.theta0 + sp.omega * pp;
+          const sx = sp.tx + Math.cos(th) * r;
+          const sy = sp.ty + Math.sin(th) * r * 0.52;
+          const ppNext = Math.min(1, pp + 0.015);
+          const rn = sp.r0 * Math.exp(-sp.k * ppNext);
+          const thn = sp.theta0 + sp.omega * ppNext;
+          const dx = (sp.tx + Math.cos(thn) * rn) - sx;
+          const dy = (sp.ty + Math.sin(thn) * rn * 0.52) - sy;
+          const dl = Math.hypot(dx, dy) || 1;
+          const nx = -dy / dl, ny = dx / dl;
+          const hw = Math.max(0.4, sp.size * 0.36 * u * (1 - p * 0.32));
+          left.push({ x: sx + nx * hw, y: sy + ny * hw });
+          right.push({ x: sx - nx * hw, y: sy - ny * hw });
+        }
+        ctx.globalAlpha = a * 0.86;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.moveTo(left[0].x, left[0].y);
+        for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
+        for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+        ctx.closePath();
+        ctx.fill();
+        // Crisp 4-point star glint at the leading head (zero blunt matchstick dots!)
+        if (sp.star) {
+          ctx.globalAlpha = a;
+          ctx.fillStyle = '#ffffff';
+          drawFourPointGlint(ctx, sp.x, sp.y, sp.size * (1.25 - p * 0.35), p * 4);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       // 7) Toddler hero!
       drawToddler(ctx, this.player, this.time, false, 1, !!(this.finisher && this.finisher.isMega && !this.finisher.bursted));
 
@@ -6875,8 +7118,22 @@
         ctx.restore();
       }
 
-      // 10) Bow-tied Gift Boxes & neatly stacked blocks bursting out!
-      for (const g of this.gifts) drawGiftBox(ctx, g);
+      // 10) Bow-tied Gift Boxes & neatly stacked blocks bursting out! (grounded shadows + smooth fade!)
+      for (const g of this.gifts) {
+        const rem = g.life - g.age;
+        const fade = rem < 0.35 ? clamp(rem / 0.35, 0, 1) : 1;
+        const lift = Math.max(0, (GROUND_Y - 6) - g.y);
+        const shScale = clamp(1 - lift / 220, 0.35, 1);
+        ctx.save();
+        ctx.globalAlpha = fade * 0.16 * shScale;
+        ctx.fillStyle = '#5d453e';
+        ctx.beginPath();
+        ctx.ellipse(g.x, GROUND_Y + 8, (g.kind === 'block' ? 22 : 28) * shScale * g.scale, 7 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        if (fade < 1) { ctx.save(); ctx.globalAlpha = fade; drawGiftBox(ctx, g); ctx.restore(); }
+        else drawGiftBox(ctx, g);
+      }
 
       // 11) Confetti, stars & dust
       for (const pt of this.particles) {
@@ -6884,6 +7141,8 @@
         ctx.save(); ctx.globalAlpha = a; ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot);
         if (pt.kind === 'confetti') { ctx.fillStyle = pt.color; ctx.fillRect(-pt.w * 0.5, -pt.h * 0.5, pt.w, pt.h); }
         else if (pt.kind === 'star') {
+          const bs = pt.bSquash || 0;
+          if (bs > 0) ctx.scale(1 + bs * 0.9, 1 - bs * 0.72);
           ctx.fillStyle = pt.color; drawStar(ctx, 0, 0, pt.size, pt.size * 0.45, 5, 0); ctx.fill();
           ctx.strokeStyle = 'rgba(93,69,62,0.2)'; ctx.lineWidth = 1.4; ctx.stroke();
         } else {
